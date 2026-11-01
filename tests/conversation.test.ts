@@ -258,14 +258,16 @@ test('hands-free waits for "Harmony", answers the request said in the same breat
  await tick(80);expect(h.c.snapshot().state).toBe('WAITING');expect(h.calls.at(-1)).toBe('mic.waitwake');
  await h.c.stop();
 });
+// Wide timing margins: the follow-up must land after the 40 ms echo grace and inside the follow-up window. With a 60 ms
+// window that left 20 ms, which a busy Windows CI runner missed.
 test('hands-free follow-ups need no wake word, and silence or the bare wake word go back to waiting',async()=>{
- const h=harness({followupMs:60});await h.c.start({handsFree:true});await tick();
+ const h=harness({followupMs:300});await h.c.start({handsFree:true});await tick();
  h.emit({kind:'wake',confidence:.9});h.say('Harmony.',true,0);expect(h.turns).toHaveLength(0);expect(h.c.snapshot().state).toBe('LISTENING');
- h.emit({kind:'speech_start',segment:1});await tick(80);expect(h.c.snapshot().state).toBe('LISTENING');
+ h.emit({kind:'speech_start',segment:1});await tick(350);expect(h.c.snapshot().state).toBe('LISTENING');
  h.emit({kind:'endpoint',segment:1});h.say('Tell me a joke',true,1);await tick();h.turns[0].play();await tick();
- await tick(45);h.say('And another one',true,2);await tick();expect(h.turns).toHaveLength(2);h.turns[1].play();await tick();
- await tick(90);expect(h.c.snapshot().state).toBe('WAITING');
- h.emit({kind:'wake',confidence:.9});await tick(90);expect(h.c.snapshot().state).toBe('WAITING');
+ await tick(120);h.say('And another one',true,2);await tick();expect(h.turns).toHaveLength(2);h.turns[1].play();await tick();
+ await tick(350);expect(h.c.snapshot().state).toBe('WAITING');
+ h.emit({kind:'wake',confidence:.9});await tick(350);expect(h.c.snapshot().state).toBe('WAITING');
  h.emit({kind:'wake',confidence:.9});h.emit({kind:'wake',confidence:.9});expect(h.c.snapshot().state).toBe('LISTENING');
  await h.c.stop();expect(h.c.snapshot().state).toBe('OFF');
 });
