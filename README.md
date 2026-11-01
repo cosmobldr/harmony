@@ -42,7 +42,7 @@ Get started: **[HARMONY user guide](docs/USER-GUIDE.md)**. For the technical pic
 ## Set up
 
 ```powershell
-git clone https://github.com/AlecPenn/harmony.git HARMONY
+git clone https://github.com/cosmobldr/harmony.git HARMONY
 cd HARMONY
 npm ci
 npm run build

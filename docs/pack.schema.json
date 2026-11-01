@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/AlecPenn/harmony/blob/main/docs/pack.schema.json",
+  "$id": "https://github.com/cosmobldr/harmony/blob/main/docs/pack.schema.json",
   "title": "HARMONY pack manifest (draft)",
   "description": "Draft format; the loader and type-specific validation are not implemented yet.",
   "type": "object",

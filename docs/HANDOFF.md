@@ -25,9 +25,8 @@ force-push", made by Alec. Commit hashes changed; references in `docs/HANDOFF.md
 to the new hashes. `scripts/make-public-copy.mjs` now commits as cosmobldr with that address.
 **Verified:** No commit, message or tracked file contains the Gmail address or the old identity
 (`git log --format=%an%ae%cn%ce%B` and `git grep`). Typecheck and tests pass; Windows CI for the new head.
-**Half-done:** Alec is renaming the GitHub account from `AlecPenn` to `cosmobldr`; after that, the README clone line
-and the public-copy script's repository address change to `github.com/cosmobldr/harmony` (GitHub redirects the old
-address in the meantime).
+**Half-done:** Nothing. The GitHub account is renamed from `AlecPenn` to `cosmobldr`; the README clone line and
+`docs/pack.schema.json` use `github.com/cosmobldr/harmony` (GitHub redirects the old address).
 **Broken / risky:** **Any existing clone is now on old history. Do not pull or push from it: delete it and clone
 again.** Old commits can stay reachable on GitHub by their old hashes until GitHub cleans them up.
 **Decisions:** Commits use the no-reply address so no personal email is published. Set it in any clone with
