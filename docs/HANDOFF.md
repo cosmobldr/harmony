@@ -16,10 +16,31 @@ Newest entry at the top. Every agent writes one before stopping (see `AGENTS.md`
 
 ---
 
+## 2026-11-01 · Claude → next agent (history rewritten — re-clone)
+
+**Done:** At Alec's request, rewrote `main`'s history so every commit's author and committer is
+`cosmobldr <104474589+cosmobldr@users.noreply.github.com>` (GitHub's private address for his account), replacing his
+personal Gmail and the other identity ChatGPT had been committing under, and force-pushed. This is the one deliberate exception to "never
+force-push", made by Alec. Commit hashes changed; references in `docs/HANDOFF.md` and `docs/ROADMAP.md` were updated
+to the new hashes. `scripts/make-public-copy.mjs` now commits as cosmobldr with that address.
+**Verified:** No commit, message or tracked file contains the Gmail address or the old identity
+(`git log --format=%an%ae%cn%ce%B` and `git grep`). Typecheck and tests pass; Windows CI for the new head.
+**Half-done:** Alec is renaming the GitHub account from `AlecPenn` to `cosmobldr`; after that, the README clone line
+and the public-copy script's repository address change to `github.com/cosmobldr/harmony` (GitHub redirects the old
+address in the meantime).
+**Broken / risky:** **Any existing clone is now on old history. Do not pull or push from it: delete it and clone
+again.** Old commits can stay reachable on GitHub by their old hashes until GitHub cleans them up.
+**Decisions:** Commits use the no-reply address so no personal email is published. Set it in any clone with
+`git config user.name cosmobldr` and `git config user.email 104474589+cosmobldr@users.noreply.github.com`.
+**Questions for Alec:** None.
+**Next step:** Re-clone, then continue from the entry below.
+
+---
+
 ## 2026-11-01 · Claude → next agent
 
-**Done:** Merged the PC copy's separate work into `main` (merge commit on top of `673432f`; the imported work is one
-commit based on `7b423c1`, so no `main` history was rewritten). It brings: Interrupt and listen button and "wait"
+**Done:** Merged the PC copy's separate work into `main` (merge commit on top of `580f332`; the imported work is one
+commit based on `b66d6f6`, so no `main` history was rewritten). It brings: Interrupt and listen button and "wait"
 cut-in (`core/conversation.ts`, `workers/speech/wake.py`, `worker.py`); YouTube matching (`core/youtube.ts`); Guide
 panel and `docs/USER-GUIDE.md`; weekly read-only PC review (`core/weekly-pc-review.ts`,
 `core/windows-security-evidence.ts`, `workers/security/pc-review.ps1`); pinned public page reads
@@ -33,13 +54,10 @@ https→http refusal and the 4th-redirect limit. NOT verified: Windows CI for th
 weekly PC review on real Windows, YouTube opening the right video in a browser, "wait" with a real mic and speakers.
 **Half-done:** Nothing new. Pack work from the previous entry is untouched.
 **Broken / risky:** Two copies of HARMONY exist: this repo and a private folder on Alec's PC that ChatGPT also edited
-without these rules. Until Alec picks one place to work, changes can diverge again. Public history now contains
-Alec's personal Gmail address as the author email of `a2a3cfc` and `91898e9` (history is not being rewritten, per
-the rules); future commits should use the GitHub no-reply address. "wait" accuracy in a real room is unmeasured.
+without these rules. Until Alec picks one place to work, changes can diverge again. "wait" accuracy in a real room is unmeasured.
 **Decisions:** See the 2026-11-01 Phase 0 item in `ROADMAP.md` (redirect limit, "wait" rule, private notes).
 **Questions for Alec:** (1) Should agents work only in this repo from now on, with private notes kept in the
-git-ignored `data/` folder? (2) Is the `AceScribblz` commit identity yours (ChatGPT's commits use it)? (3) Turn on
-GitHub's "Keep my email addresses private" and use the no-reply address for commits made from your PC.
+git-ignored `data/` folder? 
 **Next step:** Confirm the Windows CI run for this merge is green, then continue the pack-intake work in the previous
 entry.
 
@@ -47,8 +65,8 @@ entry.
 
 ## 2026-10-27 · ChatGPT → next agent
 
-**Done:** `746e4df` records the first-run weather scope; `2868c70` starts `CHANGELOG.md`. `7f23094` drafts the pack manifest schema and `docs/PACKS.md`. `b034994`, `8738a39`, `ad5c96d`, `a15ed55`, `d48841e`, and `5093e13` add standalone manifest parsing, shape/reference/name checks, supplied-byte digest checking, and tests. `d8d310b` records the Windows file-intake investigation. None of these checks activates or loads packs.
-**Verified:** After `npm ci`, `npm run typecheck` and `npm test` passed (665 passed, 7 skipped); `npm run build` passed. The focused pack tests passed (7 tests). GitHub Actions run 40572387626 passed on `9c0e04b`. The installed local model was used with fictional test inputs, an in-memory database, and a separate log: with both a limited and a broader tool set, it requested weather with an empty place, returned the no-home prompt, and requested weather for the fictional follow-up. No weather network request, microphone, or speech playback was tested; the existing installation and its private profile were not changed.
+**Done:** `9abea42` records the first-run weather scope; `b6f5be2` starts `CHANGELOG.md`. `b763daf` drafts the pack manifest schema and `docs/PACKS.md`. `c6491ae`, `7005e4c`, `92c9cde`, `0191b47`, `95367d0`, and `bf5a841` add standalone manifest parsing, shape/reference/name checks, supplied-byte digest checking, and tests. `58ce5ad` records the Windows file-intake investigation. None of these checks activates or loads packs.
+**Verified:** After `npm ci`, `npm run typecheck` and `npm test` passed (665 passed, 7 skipped); `npm run build` passed. The focused pack tests passed (7 tests). GitHub Actions run 40572387626 passed on `a128e18`. The installed local model was used with fictional test inputs, an in-memory database, and a separate log: with both a limited and a broader tool set, it requested weather with an empty place, returned the no-home prompt, and requested weather for the fictional follow-up. No weather network request, microphone, or speech playback was tested; the existing installation and its private profile were not changed.
 **Half-done:** Phase 1 manifest and payload checks are preliminary only. No directory loader, safe snapshot, content-specific parser, compatibility checks, default fallback, selection, or hot reload exists. Checksum helpers validate supplied bytes only and do not prove those bytes are the ones later consumed. Filename allowlists do not validate file content. The pack roadmap items remain unchecked.
 **Broken / risky:** A former personal default remains in an earlier public commit. Alec explicitly chose to leave published history unchanged; the Phase 0 history condition remains unmet. `npm audit` reported two high-severity dependency findings (Electron and undici). Windows Node does not expose `O_NOFOLLOW`. A temporary `@openclaw/fs-safe` native-mode experiment rejected a junction, but Windows containment is documented as best-effort and direct CommonJS bundling failed. See `docs/PACKS.md`; the library was not added to the project.
 **Decisions:** Alec delegated the scope decision; weather completes the first-run item and God's Eye remains out of scope. Weather offers the Settings path to save home, never silently saves a spoken answer. Use JSON Schema 2020-12 for the draft and a validator that does not generate or evaluate code at runtime. Preserve published history as Alec requested; do not claim the original Phase 0 history condition is met.
@@ -58,8 +76,8 @@ entry.
 ---
 ## 2026-10-27 · ChatGPT → next agent
 
-**Done:** `a9b6552` adds Windows CI; `6794445` records its successful GitHub run. `11fee40` adds private home-town Settings and the weather fallback. `241c650` isolates the desktop test profile and adds a Settings UI test. `ba6f2f1` gives three previously timed-out disk-heavy tests a bounded 20-second allowance. The earlier authentication blocker was resolved; the previous handoff commits were pushed.
-**Verified:** `npm ci`, `npm run typecheck`, `npm run build`, and `npm test` passed locally (658 passed, 7 skipped). `npx vitest run tests/web.test.ts tests/profile.test.ts` passed (12 tests). `npx playwright test apps/desktop/tests/home.spec.ts` passed with an isolated test profile. GitHub Actions run 40564500138 passed all Windows checks for `a9b6552`; run 40565769429 failed on a five-second timeout in the existing budget migration test. The full local suite passed after the timeout adjustment; GitHub Actions run 40566489826 passed on `128a3c1`. A baseline test run had two timeouts; both passed in isolation and subsequent full runs passed.
+**Done:** `b0293b6` adds Windows CI; `f800500` records its successful GitHub run. `37c9847` adds private home-town Settings and the weather fallback. `961bce0` isolates the desktop test profile and adds a Settings UI test. `b93b49b` gives three previously timed-out disk-heavy tests a bounded 20-second allowance. The earlier authentication blocker was resolved; the previous handoff commits were pushed.
+**Verified:** `npm ci`, `npm run typecheck`, `npm run build`, and `npm test` passed locally (658 passed, 7 skipped). `npx vitest run tests/web.test.ts tests/profile.test.ts` passed (12 tests). `npx playwright test apps/desktop/tests/home.spec.ts` passed with an isolated test profile. GitHub Actions run 40564500138 passed all Windows checks for `b0293b6`; run 40565769429 failed on a five-second timeout in the existing budget migration test. The full local suite passed after the timeout adjustment; GitHub Actions run 40566489826 passed on `adc60cb`. A baseline test run had two timeouts; both passed in isolation and subsequent full runs passed.
 **Half-done:** The first-run weather action asks for a town and offers Settings when home is unset, and a blank weather place uses saved home. A real spoken first-run/follow-up has not been verified; the checkout has no local model installed. Other local-info flows have not been checked. Leave the first-run roadmap item open.
 **Broken / risky:** `npm audit` reports two high-severity dependency findings (Electron and undici). Do not assume model behavior or automatic conversational saving of a town: saving currently requires Settings. Live voice and real-model behavior were not tested.
 **Decisions:** Home is saved in `data/profile.json`, preserving other fields and refusing to overwrite malformed JSON. Optional coordinates must be supplied together. The no-home weather prompt offers Settings rather than silently saving a spoken answer. Desktop test profiles use their own profile file to avoid changing a real one.
@@ -69,7 +87,7 @@ entry.
 ---
 ## 2026-10-27 · ChatGPT → next agent
 
-**Done:** Verified `a2a3cfc`; no fix was needed. Updated the Phase 0 verification checkbox in `docs/ROADMAP.md`.
+**Done:** Verified `3280a8f`; no fix was needed. Updated the Phase 0 verification checkbox in `docs/ROADMAP.md`.
 **Verified:** `npm install` and `npm run typecheck` passed. Initial `npm test` failed: 653 passed, 7 skipped, and two unrelated tests timed out at 5 seconds (`tests/offsite-backup.test.ts` and `tests/reasoning-budget.test.ts`). Both timed-out files passed in isolation (15 tests); a second full run passed 655 tests with 7 skipped. The restricted process environment prevented the first test startup; full runs used elevated process permissions.
 **Half-done:** CI has not been started; pushing this handoff is blocked by GitHub authentication.
 **Broken / risky:** `npm audit` reported high-severity findings for Electron and undici. `git push origin main` failed with invalid username or token; no remote changes from this session were published.
@@ -83,7 +101,7 @@ entry.
 **Done:**
 - Secrets scan of the public repo: all 537 tracked files checked for API keys, tokens, private keys, JWTs, email
   addresses, Windows user paths and family names. Clean. `.gitignore` already covers the sensitive folders.
-- `a2a3cfc` — moved the owner's home town out of the source. `core/profile.ts` gains `home: {place, lat?, lon?}`
+- `3280a8f` — moved the owner's home town out of the source. `core/profile.ts` gains `home: {place, lat?, lon?}`
   read from `data/profile.json`; the `get_weather` tool in `core/assistant-actions.ts` no longer tells the model to
   assume Madison and now says to ask; `scripts/check-web.ts` and `scripts/check-gods-eye.ts` take the place from the
   argument → profile → a neutral default; `docs/PROFILE.md` documents `home`.
@@ -93,7 +111,7 @@ entry.
 **Verified:** the four edited `.ts` files parse (`node --experimental-strip-types --check`). Nothing else.
 
 **NOT verified:** `npm run typecheck` and `npm test` were **not run** — dependencies weren't installed in that
-session. `a2a3cfc` is on `main` untested. Treat that as the first job.
+session. `3280a8f` is on `main` untested. Treat that as the first job.
 
 **Half-done:** Phase 0 still needs a Settings UI for the home town, a first-run "which town?" prompt, CI, and a
 changelog. Nothing is mid-edit.
@@ -110,7 +128,7 @@ Madison as an *example* and the Madison Metro integration were deliberately left
 
 **Questions for Alec:** the six open questions at the bottom of `docs/ROADMAP.md`.
 
-**Next step:** run `npm install && npm run typecheck && npm test`; fix whatever `a2a3cfc` broke; then work Phase 0 in
+**Next step:** run `npm install && npm run typecheck && npm test`; fix whatever `3280a8f` broke; then work Phase 0 in
 order.
 
 ### Suggested plan for this week (ChatGPT)
@@ -118,7 +136,7 @@ order.
 Roughly one item per session. Stop and hand off whenever Alec ends a session — finishing fewer items cleanly beats
 leaving several half-done.
 
-1. Verify and fix `a2a3cfc` (above).
+1. Verify and fix `3280a8f` (above).
 2. CI workflow on `windows-latest` (`npm ci`, typecheck, test). Confirm it goes green on GitHub.
 3. Home town in Settings, saved to the profile, plus the first-run "which town?" behaviour.
 4. `CHANGELOG.md` with an entry for the public release and the home-town change. Phase 0 is then done — tick it.

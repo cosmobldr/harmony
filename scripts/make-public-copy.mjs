@@ -16,7 +16,7 @@ import {dirname,join,resolve} from 'node:path';
 const root=resolve(import.meta.dirname,'..');
 const args=process.argv.slice(2),report=args.includes('--report'),update=args.includes('--update');
 const option=name=>args.includes(name)?args[args.indexOf(name)+1]:undefined;
-const email=option('--email')??'AlecPenn@users.noreply.github.com',message=option('--message'); // public identity, checked by hand
+const email=option('--email')??'104474589+cosmobldr@users.noreply.github.com',message=option('--message'); // public identity, checked by hand
 const target=args.find((a,i)=>!a.startsWith('--')&&!['--email','--message'].includes(args[i-1]));
 
 /** Private notes, early plans and leftovers that stay on the PC. */
@@ -30,7 +30,7 @@ const SECRETS=[/sk-(?:proj|ant|live)?-?[A-Za-z0-9_-]{32,}/,/AIza[0-9A-Za-z_-]{35
 /** Public identities that are meant to be in the copy (the repository address and GitHub's no-reply email). They are
  * removed from a line before the personal-word check, so nothing else on that line slips through. The only lines skipped
  * entirely are the two in this script that define them, marked "public identity, checked by hand". */
-const PUBLIC=[/github\.com\/AlecPenn\/harmony(?:\.git)?\b/gi,/AlecPenn@users\.noreply\.github\.com/gi]; // public identity, checked by hand
+const PUBLIC=[/github\.com\/(?:AlecPenn|cosmobldr)\/harmony(?:\.git)?\b/gi,/(?:104474589\+cosmobldr|AlecPenn)@users\.noreply\.github\.com/gi]; // public identity, checked by hand
 const TEXT=/\.(ts|tsx|mjs|cjs|js|json|md|txt|py|ps1|cmd|css|html|yml|yaml|toml|cfg|ini|gitignore|gitattributes|example)$|^[^.]+$/i;
 
 const files=execFileSync('git',['ls-files'],{cwd:root,encoding:'utf8'}).split('\n').filter(Boolean)
@@ -58,7 +58,7 @@ if(problems.length){console.error('Not written: fix the problems above first.');
 if(!target){console.error('Say where to write the copy, e.g. node scripts/make-public-copy.mjs ..\\HARMONY-public');process.exit(1);}
 const out=resolve(target);
 const git=(...a)=>execFileSync('git',a,{cwd:out,stdio:'inherit'});
-const author=['-c','user.name=Alec Penn','-c',`user.email=${email}`];
+const author=['-c','user.name=cosmobldr','-c',`user.email=${email}`];
 if(update){
  if(!existsSync(join(out,'.git'))){console.error(`${out} isn't a git copy; clone the public repository there first.`);process.exit(1);}
  if(!message){console.error('Say what changed: --message "..."');process.exit(1);}
