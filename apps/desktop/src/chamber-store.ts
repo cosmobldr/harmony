@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { Snapshot } from '../../../packages/contracts/index.ts';
-export type Panel = 'activity' | 'system' | 'settings' | 'projects' | 'work' | 'inbox' | 'jobs' | 'memory' | 'media' | null;
+export type Panel = 'guide' | 'activity' | 'system' | 'settings' | 'projects' | 'work' | 'inbox' | 'jobs' | 'memory' | 'media' | null;
 interface ChamberState {
   snapshot: Snapshot | null;
   panel: Panel;

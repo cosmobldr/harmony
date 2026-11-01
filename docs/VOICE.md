@@ -37,7 +37,7 @@ The pinned JARVIS audit found a custom Piper voice, optional Riva and an Edge fa
 
 An initial Edge TTS experiment produced PCM on October 11, then the unofficial endpoint rejected requests with HTTP 403 on October 12. It is not the active provider or fallback. Its LGPL notice is retained as evaluation provenance; its package is no longer a required dependency. Do not bypass endpoint access controls.
 
-References: [Azure REST speech](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/rest-text-to-speech), [Australian female voice catalogue](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/language-support?tabs=tts), [Electron protected storage](https://www.electronjs.org/docs/latest/api/safe-storage), and [JARVIS audit](JARVIS-REFERENCE-AUDIT.md).
+References: [Azure REST speech](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/rest-text-to-speech), [Australian female voice catalogue](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/language-support?tabs=tts), and [Electron protected storage](https://www.electronjs.org/docs/latest/api/safe-storage).
 
 ## Remaining voice work
 

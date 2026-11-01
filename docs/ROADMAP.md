@@ -42,6 +42,12 @@ If not met, the fix is distribution, not pricing. These thresholds are first gue
 - [x] CI: `.github/workflows/ci.yml` running `npm ci`, `npm run typecheck`, `npm test` on `windows-latest` for pushes
       and PRs to `main`. (An earlier session was blocked from writing `.github/`.)
 - [x] `CHANGELOG.md` started; version in `package.json` follows semver (2026-10-27).
+- [x] Work done on the PC copy merged into `main` (2026-11-01, Claude). The PC copy had moved on separately from
+      GitHub (Oct 27–29, ChatGPT, plus Claude's review fixes); it was brought in as one commit based on the first
+      release and merged, so nothing on `main` was overwritten. Decisions: page reads follow at most 3 redirects,
+      re-checking every hop and never dropping from https to http; "wait" does not interrupt when the word before it
+      makes it part of a sentence ("can't", "to", "the"…), but any other word before it is allowed because that can be
+      her own voice echoing back. Internal research notes (Brahma audit, open-source research, 100 ideas) stay private.
 
 Madison still appears in docs and UI copy as an *example* ("Harmony, watch Madison") and `core/metro.ts` is a real
 Madison Metro integration. Those are fine — they are not silent defaults. Leave them.

@@ -19,7 +19,7 @@ The identity authority is an injected trusted boundary, not implemented user aut
 
 ## Reference review
 
-The pinned JARVIS audit's Safety and risk tiers and Action logging sections informed explicit tiers, readable review and action integrity. HARMONY rejects JARVIS's configured bypass mode, preview-text-only deny matching and post-approval hook mutation. No donor code was copied, so no new copied-code license applies. See [the source audit](JARVIS-REFERENCE-AUDIT.md), especially subsystem 8 and the action-journal discussion.
+The pinned JARVIS audit's Safety and risk tiers and Action logging sections informed explicit tiers, readable review and action integrity. HARMONY rejects JARVIS's configured bypass mode, preview-text-only deny matching and post-approval hook mutation. No donor code was copied, so no new copied-code license applies.
 
 ## Verification and remaining work
 

@@ -198,7 +198,7 @@ class VoiceTap:
 
 WAKE_WORDS={'harmony':.8}
 # Said while HARMONY is talking. "stop" needs higher confidence: a false cut-off is worse than a missed one.
-INTERRUPT_WORDS={'harmony':.8,'stop':.9}
+INTERRUPT_WORDS={'harmony':.8,'stop':.9,'wait':.9}
 
 def sentence_start(recent,keyword_start,gap_frames=16,min_voiced=8):
     """Where the sentence holding the wake word began, if speech came before the word: walk back from the word until
@@ -231,7 +231,7 @@ class WakeWaiter:
     def wait(self,enabled):
         self.recent.clear()
         if enabled:
-            self.mode='wake';self.detector.set_words(WAKE_WORDS)
+            self.mode='wake';self.detector.set_words(WAKE_WORDS);self.detector.set_preview_enabled(True)
             self.segmenter.set_listening(False);self.transcriber.drop_pending();self.detector.reset()
         elif self.mode=='wake':self.mode=None
     def watch_interrupt(self,enabled,ignore=()):
@@ -241,7 +241,7 @@ class WakeWaiter:
         words={w:t for w,t in INTERRUPT_WORDS.items() if w not in set(ignore)}
         if self.mode!='interrupt':
             if self.mode=='wake':return
-            self.mode='interrupt';self.recent.clear();self.detector.reset()
+            self.mode='interrupt';self.recent.clear();self.detector.set_preview_enabled(False);self.detector.reset()
         self.detector.set_words(words)
         if not words:self.mode=None
     def accept(self,raw,frame,probability):

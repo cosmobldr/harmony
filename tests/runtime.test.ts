@@ -26,6 +26,15 @@ test('runtime boots, checks real SQLite and verified worker lifecycle, then resu
   assert.equal(runtime.snapshot().system, 'PASSIVE');
   await runtime.close();
 });
+test('STOP waits for the background PC review to finish cancelling',async()=>{
+  const runtime=new Runtime(':memory:',worker());runtime.boot();
+  let finish!:()=>void;let requested=false;
+  runtime.pcReview={snapshot:()=>[],stop:()=>{requested=true;return new Promise<void>(resolve=>{finish=resolve;});}};
+  const stopping=runtime.stop();assert.equal(requested,true);
+  assert.throws(()=>runtime.resume(),/still stopping/);
+  finish();await stopping;assert.equal(runtime.snapshot().system,'STOPPED');
+  runtime.pcReview=null;await runtime.close();
+});
 test('STOP aborts an active check; cancellation cannot publish late success or accept duplicate work', async () => {
   const controlled: HealthWorker = {
     state: 'OFF',

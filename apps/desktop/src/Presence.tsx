@@ -147,7 +147,9 @@ function usePlasma(){
   const core=useMemo(()=>new ShaderMaterial({vertexShader:plasmaVertex,fragmentShader:plasmaFragment,transparent:true,depthWrite:false,blending:AdditiveBlending,uniforms:{uTime:{value:0},uEnergy:{value:.5},uShell:{value:0}}}),[]);
   const shell=useMemo(()=>{const m=core.clone();m.uniforms.uShell.value=1;return m;},[core]);
   useEffect(()=>()=>{core.dispose();shell.dispose();},[core,shell]);
-  return [core,shell] as const;
+  // Keep the pair stable: Ornament's loading effect depends on it and must not
+  // rebuild the environment and reload the model on every state update.
+  return useMemo(()=>[core,shell] as const,[core,shell]);
 }
 
 /** The heart: a glass tank of glowing neon-pink fluid with rising bubbles, gold collars, and a pink light that shines

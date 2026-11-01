@@ -101,8 +101,8 @@
 .mode-chip{position:fixed;z-index:20;top:12px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;padding:4px 6px 4px 14px;border-radius:999px;border:1px solid color-mix(in srgb,var(--purple) 50%,transparent);background:#0e0c1fee;font-size:11px;letter-spacing:2px;color:#e6dcff}
 [data-mode=focus] .chamber-heading,[data-mode=focus] footer,[data-mode=focus] .ambient-field{opacity:.15;transition:opacity .6s}
 [data-mode=focus] .presence{filter:saturate(.6) brightness(.85)}
-[data-mode=ghost] .topbar>:not(.top-controls),[data-mode=ghost] .chamber-heading,[data-mode=ghost] .context-nav,[data-mode=ghost] .context-panel,[data-mode=ghost] footer,[data-mode=ghost] .presence-caption,[data-mode=ghost] .ambient-field,[data-mode=ghost] .dock-meta{display:none}
-[data-mode=ghost] .presence{transform:scale(.45);opacity:.6}
+[data-mode=ghost] .topbar>:not(.top-controls):not(.mode-chip),[data-mode=ghost] .chamber-heading,[data-mode=ghost] .context-nav,[data-mode=ghost] .context-panel,[data-mode=ghost] footer,[data-mode=ghost] .presence-caption,[data-mode=ghost] .ambient-field,[data-mode=ghost] .dock-meta{display:none}
+[data-mode=ghost] .presence{transform:translate(-50%,-50%) scale(.45);opacity:.6}
 .ideas-panel{margin-top:16px}.ideas-panel select{background:#0e0c1f;color:#fff;border:1px solid #7470bd55;border-radius:8px;font-size:11px}
 .notice-tray{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:4px}.notice-tray li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;border:1px solid color-mix(in srgb,var(--purple) 35%,transparent);background:#0e0c1fd9;font-size:12px}.notice-tray small{display:block;color:#9d98c9;font-size:10px}
 .missions-panel{margin-top:16px}.mission-title{text-align:left;padding:0;font-weight:600;color:#f2efff}.mission-report{white-space:pre-wrap;font-size:11px;line-height:1.7;color:#d4d0ea;margin:8px 0}.mission-sources{margin:0;padding-left:0;list-style:none;font-size:10px;color:#b5b0d4}.mission-sources li{padding:2px 0;border:0}
@@ -208,10 +208,10 @@
 .lite-orb{position:absolute;inset:0;display:grid;place-items:center;perspective:600px;pointer-events:none}
 .lite-stage{position:relative;width:70%;aspect-ratio:1;transform-style:preserve-3d}
 .lite-core{position:absolute;inset:30%;border-radius:50%;background:radial-gradient(circle at 38% 32%,#fff3ff 0,#ff9ee6 18%,#b04dff 52%,#3a1a8a 100%);box-shadow:0 0 22px #ff6ad866,0 0 48px #8f5bff44;animation:lite-breathe 4s ease-in-out infinite}
-.lite-ring{position:absolute;inset:0;border-radius:50%;border:2px solid #f4c46a;box-shadow:0 0 6px #ffcf7a88,inset 0 0 6px #ffcf7a55}
+.lite-ring{position:absolute;inset:0;border-radius:50%;border:2px solid #55b9ff;box-shadow:0 0 6px #438fff88,inset 0 0 6px #438fff55}
 .lite-ring.r1{animation:lite-flip-a 18s linear infinite}
 .lite-ring.r2{inset:7%;border-color:#c26bff;box-shadow:0 0 8px #c26bffaa;animation:lite-flip-b 24s linear infinite reverse}
-.lite-ring.r3{inset:14%;animation:lite-flip-c 31s linear infinite}
+.lite-ring.r3{inset:14%;border-color:#ff61cf;box-shadow:0 0 8px #ff61cf99;animation:lite-flip-c 31s linear infinite}
 @keyframes lite-flip-a{from{transform:rotate3d(1,0,0,0deg)}to{transform:rotate3d(1,0,0,360deg)}}
 @keyframes lite-flip-b{from{transform:rotate3d(.6,.8,0,0deg)}to{transform:rotate3d(.6,.8,0,360deg)}}
 @keyframes lite-flip-c{from{transform:rotate3d(-.5,.85,.2,0deg)}to{transform:rotate3d(-.5,.85,.2,360deg)}}
@@ -220,6 +220,10 @@
 .lite-orb[data-mode=thinking] .lite-ring,.lite-orb[data-mode=speaking] .lite-ring{animation-duration:9s}
 .lite-orb[data-mode=offline] .lite-core,.lite-orb[data-mode=stopped] .lite-core{filter:grayscale(.8) brightness(.6);animation:none}
 @media (prefers-reduced-motion:reduce){.lite-ring,.lite-core{animation:none}}
+.lite-orb[data-motion=still] .lite-ring,.lite-orb[data-motion=still] .lite-core{animation:none}
 
 /* While a panel is open the 3D is set aside for the light orb (step 28). */
 .presence-lite .lite-orb{inset:18% 22%}
+
+.guide-panel input[type=search]{width:100%;margin-top:8px;padding:10px;color:#f8f4ff;background:#17112a;border:1px solid #8b6cbd;border-radius:8px}
+.guide-panel ul{list-style:none;padding:0;display:grid;gap:10px}.guide-panel li{padding:12px;border:1px solid #5f4b8266;border-radius:10px;background:#141020}.guide-panel li p{margin:5px 0;color:#eeb8ff}.guide-panel li small{color:#c8bedc;line-height:1.5}

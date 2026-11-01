@@ -16,6 +16,35 @@ Newest entry at the top. Every agent writes one before stopping (see `AGENTS.md`
 
 ---
 
+## 2026-11-01 · Claude → next agent
+
+**Done:** Merged the PC copy's separate work into `main` (merge commit on top of `673432f`; the imported work is one
+commit based on `7b423c1`, so no `main` history was rewritten). It brings: Interrupt and listen button and "wait"
+cut-in (`core/conversation.ts`, `workers/speech/wake.py`, `worker.py`); YouTube matching (`core/youtube.ts`); Guide
+panel and `docs/USER-GUIDE.md`; weekly read-only PC review (`core/weekly-pc-review.ts`,
+`core/windows-security-evidence.ts`, `workers/security/pc-review.ps1`); pinned public page reads
+(`core/public-page.ts`) now following up to 3 redirects with every hop re-checked; project open-note fixes
+(`core/projects.ts`); `scripts/make-public-copy.mjs --update`. One conflict, in `apps/desktop/src/main.tsx` (Settings
+panel list): kept both `HomePanel` and `PcReviewPanel`. Updated `CHANGELOG.md` and the Phase 0 list in `ROADMAP.md`.
+**Verified:** On Linux after `npm ci`: `npm run typecheck` passed, `npm test` 707 passed / 4 skipped (112 files),
+`npm run build` passed; `workers/speech` pytest 32 passed, 1 failed (`test_real_silero_silence`, needs a model file
+that is not in the repo). New redirect tests cover http→https, relative moves, private/localhost/file/login targets,
+https→http refusal and the 4th-redirect limit. NOT verified: Windows CI for this merge (check the Actions run), the
+weekly PC review on real Windows, YouTube opening the right video in a browser, "wait" with a real mic and speakers.
+**Half-done:** Nothing new. Pack work from the previous entry is untouched.
+**Broken / risky:** Two copies of HARMONY exist: this repo and a private folder on Alec's PC that ChatGPT also edited
+without these rules. Until Alec picks one place to work, changes can diverge again. Public history now contains
+Alec's personal Gmail address as the author email of `a2a3cfc` and `91898e9` (history is not being rewritten, per
+the rules); future commits should use the GitHub no-reply address. "wait" accuracy in a real room is unmeasured.
+**Decisions:** See the 2026-11-01 Phase 0 item in `ROADMAP.md` (redirect limit, "wait" rule, private notes).
+**Questions for Alec:** (1) Should agents work only in this repo from now on, with private notes kept in the
+git-ignored `data/` folder? (2) Is the `AceScribblz` commit identity yours (ChatGPT's commits use it)? (3) Turn on
+GitHub's "Keep my email addresses private" and use the no-reply address for commits made from your PC.
+**Next step:** Confirm the Windows CI run for this merge is green, then continue the pack-intake work in the previous
+entry.
+
+---
+
 ## 2026-10-27 · ChatGPT → next agent
 
 **Done:** `746e4df` records the first-run weather scope; `2868c70` starts `CHANGELOG.md`. `7f23094` drafts the pack manifest schema and `docs/PACKS.md`. `b034994`, `8738a39`, `ad5c96d`, `a15ed55`, `d48841e`, and `5093e13` add standalone manifest parsing, shape/reference/name checks, supplied-byte digest checking, and tests. `d8d310b` records the Windows file-intake investigation. None of these checks activates or loads packs.

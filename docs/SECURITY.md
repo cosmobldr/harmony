@@ -1,5 +1,15 @@
 # Desktop boundaries
 
+## Web lookup privacy and public page connections — October 27, 2026
+
+Weather/geocoding reject recognized secret patterns before sending a request. Page reads reject recognized credential-bearing query parameters; the pattern filter is not exhaustive.
+
+Arbitrary page reads now use a dedicated Node HTTP(S) transport. It rejects non-public address literals, resolves a hostname once to IPv4 answers, rejects empty, mixed public/private, malformed or oversized answer sets, and pins the selected public IPv4 address to the connection. The original hostname remains in the URL for Host, SNI and normal certificate verification; no certificate-validation override is supplied. A separate socket is used rather than reusing a previous connection. Up to three redirects are followed (November 1), and each hop goes through the same checks: http(s) only, no written-in login, a fresh DNS answer that must be entirely public, pinned to the connection; a secure page may not redirect to an insecure one. A fourth redirect, oversized responses and cancelled requests fail closed. This is a boundary around page reads, not an assertion that every other online feature uses this transport.
+
+IPv6 literals and IPv6-only sites are currently unavailable through this reader. The transport uses Node's direct HTTP(S) connection rather than fetch's potential proxy behavior; environments requiring a proxy may not work. DNS lookup itself is cancelled from the caller's perspective, though the underlying operating-system lookup may finish later. No automatic fallback to an unverified address is attempted. Existing Node default certificate-trust configuration remains in force.
+
+The implementation follows Node's [HTTP request API](https://nodejs.org/api/http.html#httprequestoptions-callback) custom lookup and [DNS API](https://nodejs.org/api/dns.html#dnslookuphostname-options-callback); no external code or dependencies were copied. Offline fixtures cover pinning, mixed/private answers, cancellation, redirects and response size. Live proxy, IPv6 and cross-platform network behavior need separate validation before support is claimed.
+
 - Renderer sandbox and context isolation are enabled; Node integration and webviews are disabled.
 - Each IPC call must come from an owned window's exact main-frame document URL. Control calls accept zero arguments; audio frames have a bounded typed schema and a session token. No arbitrary channel, command, file path or worker payload is exposed.
 - Renderer-created windows, navigation and network requests are denied. The main process can create one fixed companion window. Content Security Policy permits bundled scripts/styles and denies connections, media, forms and objects.

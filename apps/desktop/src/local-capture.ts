@@ -1,12 +1,15 @@
 import workletUrl from './capture-worklet.js?url&no-inline';
 import type { HarmonyBridge } from '../../../packages/contracts/index.ts';
+import {captureProcessing,type CaptureProcessing} from './audio-processing.ts';
 export class LocalCapture {
   #stream:MediaStream|null=null;#context:AudioContext|null=null;#node:AudioWorkletNode|null=null;
   #generation=0;#queue:Int16Array[]=[];#sending=false;#id:string|null=null;#sequence=0;
   /** When the push in flight started (for diagnosing stalls), and the slowest push so far. */
   #pushStarted=0;#slowestPush=0;
+  #processing:CaptureProcessing|null=null;
   constructor(private bridge:HarmonyBridge,private onError:(message:string)=>void){}
   get active(){return this.#stream!==null||this.#id!==null;}
+  get processing(){return this.#processing?{...this.#processing}:null;}
   async start(mode:'test'|'wake'|'conversation'|'hands-free'='test'){
     const generation=++this.#generation;
     let stage='local models';
@@ -18,6 +21,7 @@ export class LocalCapture {
       const stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,sampleRate:16000,echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
       if(generation!==this.#generation){stream.getTracks().forEach(track=>track.stop());return;}
       this.#stream=stream;
+      try{this.#processing=captureProcessing(stream.getAudioTracks()[0]?.getSettings()??{});}catch{this.#processing=captureProcessing({});}
       stage='audio processing';
       const context=new AudioContext({sampleRate:16000});this.#context=context;
       if(context.sampleRate!==16000)throw new Error('16 kHz audio is unavailable');
@@ -58,7 +62,7 @@ export class LocalCapture {
   }
   async fail(message:string){this.onError(message);await this.stop();}
   async stop(){
-    this.#generation++;this.#id=null;
+    this.#generation++;this.#id=null;this.#processing=null;
     this.#node?.port.postMessage('stop');this.#node?.disconnect();this.#node?.port.close();this.#node=null;
     this.#stream?.getTracks().forEach(track=>track.stop());this.#stream=null;
     for(const frame of this.#queue)frame.fill(0);this.#queue=[];

@@ -1,5 +1,7 @@
 node_modules/
 dist/
+# Test builds kept beside the real one (dist-next, dist-...-candidate and so on)
+dist-*/
 coverage/
 .env
 .env.*

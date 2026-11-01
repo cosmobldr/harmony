@@ -7,6 +7,7 @@ import {ProjectStore} from '../core/projects.ts';
 import {ActionJournal} from '../core/action-journal.ts';
 import {AssistantActions,desktopModelTools,desktopTools} from '../core/assistant-actions.ts';
 import {Desktop,PowerShellTransport,findApp,findWindow,websiteUrl,safeUrl,screenReport,type DesktopTransport,type StartApp} from '../core/desktop.ts';
+import type {WebLookup} from '../core/web.ts';
 
 const APPS:StartApp[]=[{name:'Google Chrome',id:'Chrome'},{name:'Spotify',id:'SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify'},{name:'Word',id:'Microsoft.Office.WINWORD.EXE.15'},
  {name:'WordPad',id:'Microsoft.Windows.WordPad'},{name:'Uninstall Spotify',id:'u1'},{name:'Visual Studio Code',id:'Microsoft.VisualStudioCode'},{name:'File Explorer',id:'Microsoft.Windows.Explorer'},{name:'Calculator',id:'Microsoft.WindowsCalculator_8wekyb3d8bbwe!App'}];
@@ -29,11 +30,11 @@ class FakeHelper implements DesktopTransport {
  async stop(){this.stopped++;}
 }
 const dbs:ReturnType<typeof openDatabase>[]=[];afterEach(()=>{for(const db of dbs.splice(0))db.close();});
-function setup(transport:DesktopTransport|null=new FakeHelper()){
+function setup(transport:DesktopTransport|null=new FakeHelper(),web:WebLookup|null=null){
  const db=openDatabase(':memory:');dbs.push(db);const clock=()=>new Date(2026,9,21,6,30);
  const projects=new ProjectStore(db,clock);projects.seed();
  const desktop=new Desktop(transport,db,()=>{},4242,clock);
- const actions=new AssistantActions(new ReminderStore(db,clock),db,()=>{},clock,null,null,null,projects,null,desktop);
+ const actions=new AssistantActions(new ReminderStore(db,clock),db,()=>{},clock,null,web,null,projects,null,desktop);
  const say=(name:string,args:Record<string,string>)=>actions.run([{name,arguments:args}],new AbortController().signal);
  return {db,desktop,actions,projects,say,helper:transport as FakeHelper};
 }
@@ -109,6 +110,35 @@ test('websites, window switching and media keys, each with an honest undo',async
  expect((await say('control_computer',{action:'delete_files',target:'C:\\'})).spoken).toMatch(/can't do that one yet/);
  desktop.set({control:false});
  const n=helper.sent.length;expect((await say('control_computer',{action:'play_pause',target:''})).spoken).toBe('Computer control is turned off in Settings.');expect(helper.sent.length).toBe(n);
+});
+
+test('YouTube requests use the normal permission-aware URL action and do not invent a video',async()=>{
+ const {say,helper,desktop,actions,db}=setup();
+ expect(actions.shortcut('Harmony, play Everlong by Foo Fighters on YouTube')).toContain('<parameter=action>\nyoutube');
+ const result=await say('control_computer',{action:'youtube',target:'Everlong by Foo Fighters'});
+ expect(result.spoken).toContain('opened the YouTube search results');
+ expect(helper.sent.at(-1)).toEqual({type:'url',url:'https://www.youtube.com/results?search_query=Everlong%20by%20Foo%20Fighters'});
+ expect(new ActionJournal(db).recent()[0].tool_id).toBe('computer.open_url');
+ await say('control_computer',{action:'youtube',target:'https://youtu.be/abcdefghijk'});
+ expect(helper.sent.at(-1)).toEqual({type:'url',url:'https://www.youtube.com/watch?v=abcdefghijk'});
+ desktop.set({control:false});const before=helper.sent.length;
+ await say('control_computer',{action:'youtube',target:'Everlong by Foo Fighters'});expect(helper.sent).toHaveLength(before);
+});
+
+test('a matching YouTube song is searched and opened through journaled tools',async()=>{
+ const web={search:async()=>({kind:'search',query:'',retrievedAt:'',text:'',sources:[{title:'Nappy Roots - Good Day',url:'https://www.youtube.com/watch?v=abcdefghijk',site:'youtube.com'}]})} as unknown as WebLookup;
+ const {say,helper,db}=setup(new FakeHelper(),web);
+ const result=await say('control_computer',{action:'youtube',target:'good day nappy roots'});
+ expect(result.spoken).toBe('Opening the best YouTube match I found.');
+ expect(helper.sent.at(-1)).toEqual({type:'url',url:'https://www.youtube.com/watch?v=abcdefghijk'});
+ expect(new ActionJournal(db).recent().map(r=>r.tool_id)).toEqual(expect.arrayContaining(['web.search','computer.open_url']));
+});
+test('if the search service fails, YouTube results are opened without inventing a video',async()=>{
+ const web={search:async()=>{throw new Error('network down');}} as unknown as WebLookup;
+ const {say,helper}=setup(new FakeHelper(),web);
+ const result=await say('control_computer',{action:'youtube',target:'good day nappy roots'});
+ expect(result.spoken).toContain('opened the YouTube search results');
+ expect(helper.sent.at(-1)).toEqual({type:'url',url:'https://www.youtube.com/results?search_query=good%20day%20nappy%20roots'});
 });
 
 test('off Windows nothing is offered; settings default to look-when-asked with controls on; bad values are refused',()=>{

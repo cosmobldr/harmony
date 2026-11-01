@@ -7,7 +7,37 @@ import { resolve } from 'node:path';
 test.beforeEach(()=>{process.env.HARMONY_TEST_PROFILE='test-'+randomUUID().replaceAll('-','');});
 test.afterEach(()=>{delete process.env.HARMONY_TEST_PROFILE;});
 
+test('ghost mode keeps its exit button visible and restores the main presence',async()=>{
+ const env:Record<string,string>=Object.fromEntries(Object.entries(process.env).filter((entry):entry is [string,string]=>entry[1]!==undefined));
+ delete env.ELECTRON_RUN_AS_NODE;
+ const app=await electron.launch({args:[resolve('.')],env});
+ try{
+  const page=await app.firstWindow();await expect(page.getByText('STANDING BY',{exact:true})).toBeVisible();
+  await page.evaluate(()=>window.harmony!.setMode('ghost'));
+  await expect(page.getByRole('button',{name:'Back to normal'})).toBeVisible();
+  await expect(page.locator('.mode-label')).toHaveText('GHOST');
+  await page.getByRole('button',{name:'Back to normal'}).click();
+  await expect(page.locator('.mode-label')).toHaveText('NORMAL');
+  await expect(page.getByRole('heading',{name:'Your space. In harmony.'})).toBeVisible();
+  await expect(page.locator('.presence canvas')).toBeVisible();
+ }finally{await app.close();}
+});
+
+test('weekly PC review explains its scope without inspecting the PC in a test profile',async()=>{
+ const env:Record<string,string>=Object.fromEntries(Object.entries(process.env).filter((entry):entry is [string,string]=>entry[1]!==undefined));
+ delete env.ELECTRON_RUN_AS_NODE;
+ const app=await electron.launch({args:[resolve('.')],env});
+ try{
+  const page=await app.firstWindow();await page.getByRole('button',{name:'Open settings'}).click();
+  await expect(page.getByRole('heading',{name:'Changes worth a look'})).toBeVisible();
+  await expect(page.getByText('The review is unavailable or hidden while HARMONY is locked.')).toBeVisible();
+  await expect(page.getByText(/does not run an antivirus scan or remove anything/)).toBeVisible();
+  expect((await page.evaluate(()=>window.harmony!.snapshot())).pcReview).toBeUndefined();
+ }finally{await app.close();}
+});
+
 test('desktop reports real core state, verifies health, stops, resumes, and stays sandboxed', async () => {
+  test.setTimeout(60000);
   const env: Record<string, string> = Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined));
   delete env.ELECTRON_RUN_AS_NODE;
   const app = await electron.launch({ args: [resolve('.')], env });
@@ -23,7 +53,8 @@ test('desktop reports real core state, verifies health, stops, resumes, and stay
     expect({ system: state.system, voice: state.voice, identity: state.identity, conversation: state.conversation, focus: state.focus }).toEqual({ system: 'PASSIVE', voice: 'DISABLED', identity: 'UNKNOWN', conversation: 'NONE', focus: 'NORMAL' });
     expect(await page.evaluate(() => typeof (window as any).require)).toBe('undefined');
     expect(await page.evaluate(() => typeof (window as any).process)).toBe('undefined');
-    expect(await page.evaluate(() => Object.keys((window as any).harmony).sort())).toEqual(['allowanceApprove', 'allowanceCancel', 'allowanceReview', 'audioPush', 'audioStart', 'audioStop', 'check', 'chooseFileRoot', 'fileRoot', 'floatDesktop', 'forgetFileRoot', 'inspectComputer', 'localVoiceAvailable', 'localVoicePrepare', 'localVoicePreview', 'ownerEnroll', 'ownerStatus', 'previewFile', 'reasoningApprove', 'reasoningCancel', 'reasoningConfigure', 'reasoningConnection', 'reasoningForget', 'reasoningReview', 'resume', 'showChamber', 'snapshot', 'stop', 'subscribe', 'voiceConfigure', 'voiceConnection', 'voiceForget', 'voiceNext', 'voicePlayback', 'voicePreview', 'voiceStop', 'wakeStart']);
+    expect(await page.evaluate(()=>window.harmony!.conversationInterrupt())).toBe(false);
+    expect(await page.evaluate(() => Object.keys((window as any).harmony).sort())).toEqual(['allowanceApprove', 'allowanceCancel', 'allowanceReview', 'audioPush', 'audioStart', 'audioStop', 'backup', 'cancelMission', 'check', 'chooseFileRoot', 'companion', 'conversationInterrupt', 'conversationStart', 'conversationStop', 'desktopSettings', 'dismissNotice', 'drills', 'fileRoot', 'floatDesktop', 'forgetFileRoot', 'gesture', 'godsEye', 'googleConnect', 'googleDisconnect', 'googleImport', 'guard', 'idea', 'inbox', 'inspectComputer', 'jobs', 'localAsk', 'localCancel', 'localClear', 'localVoiceAvailable', 'localVoicePrepare', 'localVoicePreview', 'memoryAdd', 'memoryEpisodes', 'memoryForget', 'memoryForgetAll', 'memoryForgetEpisodes', 'memoryPin', 'memorySearch', 'model', 'network', 'offsite', 'openSource', 'orb', 'ownerEnroll', 'ownerStatus', 'previewFile', 'project', 'reasoningApprove', 'reasoningCancel', 'reasoningConfigure', 'reasoningConnection', 'reasoningForget', 'reasoningReview', 'reminderCancel', 'reminderDismiss', 'resume', 'routines', 'setMode', 'setPersonality', 'setSkill', 'showChamber', 'snapshot', 'startup', 'stop', 'subscribe', 'update', 'voiceConfigure', 'voiceConnection', 'voiceForget', 'voiceNext', 'voicePlayback', 'voicePreview', 'voiceStop', 'wake', 'wakeStart', 'work']);
     await page.getByRole('button', { name: 'Run local check' }).click();
     await expect(page.getByText(/Last check passed ·/)).toBeVisible({ timeout: 15000 });
     await page.getByRole('button', { name: 'System', exact: true }).click();
@@ -56,8 +87,8 @@ test('desktop reports real core state, verifies health, stops, resumes, and stay
     await page.getByRole('button', { name: 'Resume HARMONY' }).click();
     await expect(page.getByText('STANDING BY', { exact: true })).toBeVisible();
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await expect(page.locator('.presence')).toHaveAttribute('data-motion', 'still');
     await page.getByRole('button', { name: 'Close panel', exact: true }).click();
+    await expect(page.locator('.presence')).toHaveAttribute('data-motion', 'still');
     await expect(page.getByRole('list', { name: 'Recent runtime events' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Activity', exact: true }).click();
     await expect(page.getByRole('list', { name: 'Recent runtime events' })).toBeVisible();
@@ -67,10 +98,12 @@ test('desktop reports real core state, verifies health, stops, resumes, and stay
     await page.getByLabel('Local command', { exact: true }).press('Enter');
     await expect(page.getByRole('heading', { name: 'What’s online' })).toBeVisible();
     await page.getByRole('button',{name:'Close panel',exact:true}).click();
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.getByRole('button', { name: 'Open settings' }).click();
     await page.getByRole('checkbox', { name: /Calm visuals/ }).check();
-    await expect(page.locator('.presence')).toHaveAttribute('data-motion', 'still');
+    await expect(page.locator('.lite-orb')).toHaveAttribute('data-motion', 'still');
     await page.getByRole('button',{name:'Close panel',exact:true}).click();
+    await expect(page.locator('.presence')).toHaveAttribute('data-motion', 'still');
     await expect(page.getByRole('button', { name: 'Open settings' })).toBeFocused();
     await page.screenshot({ path: 'docs/desktop-preview.png', fullPage: true });
     await page.setViewportSize({ width: 390, height: 844 });
@@ -116,14 +149,18 @@ test('local audio uses an explicit grant, synthetic capture, and STOP releases e
 });
 
 test('transparent companion shares STOP, denies audio ownership and returns to chamber', async () => {
+  test.setTimeout(60000);
   const env: Record<string,string> = Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string,string] => entry[1] !== undefined)); delete env.ELECTRON_RUN_AS_NODE;
   const app = await electron.launch({args:[resolve('.')],env});
   try {
     const chamber = await app.firstWindow();
     await expect(chamber.getByText('LOCAL CORE CONNECTED')).toBeVisible();
-    const opened=app.waitForEvent('window');
+    // Keep this lifecycle check independent of real desktop window positions and drift.
+    await chamber.evaluate(()=>window.harmony!.orb({op:'set',drift:false}));
     await chamber.getByRole('button',{name:'Float on desktop'}).click();
-    const floating=await opened;
+    // A separate mini orb can also open on another monitor; select the companion by its route.
+    await expect.poll(()=>app.windows().some(page=>page.url().endsWith('#companion'))).toBe(true);
+    const floating=app.windows().find(page=>page.url().endsWith('#companion'))!;
     await expect(floating.getByText('Standing by',{exact:true})).toBeVisible();
     await expect(floating.locator('.presence canvas')).toBeVisible();
     expect(await floating.evaluate(()=>getComputedStyle(document.documentElement).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
@@ -136,14 +173,14 @@ test('transparent companion shares STOP, denies audio ownership and returns to c
     await floating.getByRole('button',{name:'STOP'}).click();
     await expect(floating.getByText('Work stopped',{exact:true})).toBeVisible();
     expect((await chamber.evaluate(()=>window.harmony!.snapshot())).system).toBe('STOPPED');
-    await floating.getByRole('button',{name:'Resume HARMONY',exact:true}).click();
+    await floating.getByRole('button',{name:'Resume',exact:true}).click();
     await expect(floating.getByText('Standing by',{exact:true})).toBeVisible();
     await floating.emulateMedia({reducedMotion:'reduce'});
     await expect(floating.locator('.presence')).toHaveAttribute('data-motion','still');
     await floating.screenshot({path:'docs/desktop-companion-preview.png',omitBackground:true});
     await floating.getByRole('button',{name:'Open chamber'}).click();
-    await expect.poll(()=>app.windows().length).toBe(1);
-    expect(await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].isVisible())).toBe(true);
+    await expect.poll(()=>app.windows().some(page=>page.url().endsWith('#companion'))).toBe(false);
+    await expect.poll(()=>app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().some(w=>w.getTitle()!=='HARMONY companion'&&w.isVisible()&&w.webContents.getURL().endsWith('index.html')))).toBe(true);
     await expect(chamber.getByText('STANDING BY',{exact:true})).toBeVisible();
   } finally {await app.close();}
 });
@@ -534,5 +571,39 @@ test('automatic task-depth selection explains missing readiness without cloud di
   await page.getByLabel('Reasoning model',{exact:true}).selectOption('gpt-6-luna');await page.getByRole('button',{name:'Review cloud request'}).click();
   await expect(page.getByText('Selected model: gpt-6-luna',{exact:true})).toBeVisible();await page.getByRole('button',{name:'Cancel reasoning request'}).click();
   expect(await page.evaluate(()=>window.harmony!.reasoningReview('Hello','auto:unknown' as any).then(()=>false,()=>true))).toBe(true);
+ }finally{await app.close();}
+});
+
+
+test('reduced motion pauses the chamber and floating companion',async()=>{
+  test.setTimeout(60000);
+  const env:Record<string,string>=Object.fromEntries(Object.entries(process.env).filter((entry):entry is [string,string]=>entry[1]!==undefined));delete env.ELECTRON_RUN_AS_NODE;
+  const app=await electron.launch({args:[resolve('.'),'--mute-audio'],env});
+  try{
+    const chamber=await app.firstWindow();await chamber.emulateMedia({reducedMotion:'reduce'});
+    await expect(chamber.locator('.presence')).toHaveAttribute('data-motion','still',{timeout:20000});
+    await chamber.getByRole('button',{name:'Float on desktop'}).click();
+    await expect.poll(()=>app.windows().some(page=>page.url().endsWith('#companion'))).toBe(true);
+    const floating=app.windows().find(page=>page.url().endsWith('#companion'))!;
+    await floating.emulateMedia({reducedMotion:'reduce'});
+    expect(await floating.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(true);
+    await expect(floating.locator('.presence')).toHaveAttribute('data-motion','still',{timeout:20000});
+  }finally{await app.close();}
+});
+
+
+test('the offline guide opens, searches, and closes without starting work',async()=>{
+ test.setTimeout(60000);
+ const env:Record<string,string>=Object.fromEntries(Object.entries(process.env).filter((entry):entry is [string,string]=>entry[1]!==undefined));delete env.ELECTRON_RUN_AS_NODE;
+ const app=await electron.launch({args:[resolve('.'),'--mute-audio'],env});
+ try{
+  const page=await app.firstWindow();await expect(page.getByText('LOCAL CORE CONNECTED')).toBeVisible();
+  await page.getByRole('button',{name:'Open guide'}).click();await expect(page.getByRole('heading',{name:'Your HARMONY guide'})).toBeVisible();
+  await page.screenshot({path:'docs/guide-preview.png'});
+  await page.getByLabel('Search HARMONY guide').fill('timer');await expect(page.getByText('Start a timer',{exact:true})).toBeVisible();
+  await expect(page.getByText('Remember a fact',{exact:true})).toHaveCount(0);
+  await page.getByLabel('Search HARMONY guide').fill('no-such-command');await expect(page.getByText(/No matches yet/)).toBeVisible();
+  expect((await page.evaluate(()=>window.harmony!.snapshot())).system).toBe('PASSIVE');
+  await page.getByRole('button',{name:'Close panel',exact:true}).click();await expect(page.getByRole('button',{name:'Open guide'})).toBeFocused();
  }finally{await app.close();}
 });

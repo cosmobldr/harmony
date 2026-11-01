@@ -23,6 +23,8 @@ The answer comes only from what has been stored:
 
 The model gets these as a lookup report, labelled as data and not instructions. It answers in a second pass, and nothing it asks for in that pass is run. She doesn't invent progress, and she says so when nothing has been recorded.
 
+Open tasks and blockers are selected before the panel's display limit, so older unfinished work isn't hidden by newer completed items. The summary considers all notes up to the existing 400-note project limit. Adding a note to a different project updates that project's last-worked time.
+
 ## Safety
 These are the same rules used for reminders and memory:
 

@@ -86,3 +86,25 @@ test('the store keeps bounds and refuses junk',()=>{
  expect(()=>store.addNote(p.id,'task','')).toThrow();expect(()=>store.addNote(p.id,'weird' as never,'abc')).toThrow();
  expect(store.remove(p.id)).toBe(true);expect(store.get(p.id)).toBeNull();
 });
+
+test('older open work remains visible and searchable after hundreds of newer completed tasks',()=>{
+ const {store,advance}=setup();const p=store.find('writing')!;store.switchTo(p.id);
+ const task=store.addNote(p.id,'task','finish the forgotten manuscript');
+ const blocker=store.addNote(p.id,'blocker','waiting for the editor');
+ store.addNote(p.id,'decision','publish the revised edition');
+ for(let i=0;i<205;i++){advance(1);const done=store.addNote(p.id,'task','finished item '+i);store.setOpen(done.id,false);}
+ expect(store.status().active?.tasks.map(n=>n.id)).toEqual([task.id]);
+ expect(store.status().active?.blockers.map(n=>n.id)).toEqual([blocker.id]);
+ expect(store.findOpen(p.id,'forgotten manuscript')?.id).toBe(task.id);
+ expect(store.whereWasI()).toContain('finish the forgotten manuscript');
+ expect(store.whereWasI()).toContain('waiting for the editor');
+ expect(store.whereWasI()).toContain('Latest decision: publish the revised edition');
+});
+
+test('adding a note to another project updates that project, not the active one',()=>{
+ const {store,advance}=setup();const a=store.find('writing')!,b=store.find('music')!;store.switchTo(a.id);
+ const before=store.get(a.id)!.lastActiveAt;advance(2);store.addNote(b.id,'note','mixing notes');
+ expect(store.get(a.id)!.lastActiveAt).toBe(before);
+ expect(store.get(b.id)!.lastActiveAt).not.toBe(before);
+ expect(store.activeId()).toBe(a.id);
+});

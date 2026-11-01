@@ -130,7 +130,7 @@ export class SpeechWorker {
                 this.#sequence++;Object.assign(this.#status,{state:'CAPTURING',receivedFrames:this.#sequence,vadMs:message.vad_ms});
                 if(this.#sequence===1||this.#sequence%8===0)this.onUpdate();
                 if(this.#sequence>this.#pending.last){const pending=this.#pending;this.#pending=null;clearTimeout(pending.timer);pending.resolve();}
-              }else if(message.type==='interrupt'&&mode==='conversation'&&this.#id&&typeof message.word==='string'&&['harmony','stop'].includes(message.word)&&Number.isFinite(message.confidence)&&message.confidence>=.8&&message.confidence<=1){
+              }else if(message.type==='interrupt'&&mode==='conversation'&&this.#id&&typeof message.word==='string'&&['harmony','stop','wait'].includes(message.word)&&Number.isFinite(message.confidence)&&message.confidence>=.8&&message.confidence<=1){
                 try{this.#transcripts?.({kind:'interrupt',word:message.word,confidence:message.confidence});}catch{}
               }else if(message.type==='wake_candidate'&&(mode==='wake'||this.#handsFree)&&this.#id){
                 this.#update({wakeCandidateCount:this.#status.wakeCandidateCount+1});

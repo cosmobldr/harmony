@@ -7,6 +7,8 @@
  * Lookups happen only when the person asks something that needs current information.
  */
 import {redact,redactUrl} from './redact.ts';
+import {isIP} from 'node:net';
+import {isPublicIPv4,readPublicPage} from './public-page.ts';
 export interface WebSource {title:string;url:string;site:string;published?:string;}
 export interface WebResult {kind:'weather'|'news'|'search'|'local';query:string;retrievedAt:string;text:string;sources:WebSource[];}
 export class WebError extends Error {}
@@ -25,6 +27,26 @@ export function plain(html:string):string{
 const clip=(s:string,n:number)=>s.length>n?s.slice(0,n-1).trimEnd()+'…':s;
 const site=(url:string)=>{try{return new URL(url).hostname.replace(/^www\./,'');}catch{return '';}};
 const safeUrl=(u:string)=>{try{const x=new URL(u);return x.protocol==='https:'||x.protocol==='http:'?x.toString():null;}catch{return null;}};
+// Refuse sensitive query parameters rather than changing a possibly signed or authenticated URL.
+function sensitiveUrlQuery(url:string):boolean{
+ const u=new URL(url);
+ for(const [key,value] of u.searchParams){
+  if(/^(?:api[-_]?key|access[-_]?token|refresh[-_]?token|id[-_]?token|token|secret|password|passwd|pwd|auth|authorization|signature|sig|credential|x-amz-credential|x-amz-signature)$/i.test(key)||redact(value)!==value)return true;
+ }
+ return false;
+}
+function privatePlace(value:string):string{
+ if(redact(value)!==value)throw new WebError('Please leave passwords and other private information out of the place name.');
+ return value.replace(/\s+/g,' ').trim().slice(0,80);
+}
+/** Block non-public address literals; URL parsing normalizes numeric IPv4 spellings first.
+ * This does not validate or pin DNS results for hostnames. */
+function publicHostLiteral(host:string):boolean{
+ host=host.toLowerCase().replace(/\.$/,'');
+ if(host.startsWith('[')||host==='localhost'||host.endsWith('.localhost')||!host.includes('.'))return false;
+ if(isIP(host)!==4)return true;
+ return isPublicIPv4(host);
+}
 
 /** WMO weather codes used by Open-Meteo, in words. */
 const WMO:Record<number,string>={0:'clear',1:'mostly clear',2:'partly cloudy',3:'overcast',45:'foggy',48:'freezing fog',51:'light drizzle',53:'drizzle',55:'heavy drizzle',
@@ -33,12 +55,12 @@ const WMO:Record<number,string>={0:'clear',1:'mostly clear',2:'partly cloudy',3:
 
 export class WebLookup {
  private fetcher:Fetch;private now:()=>Date;#cache=new Map<string,{at:number;value:WebResult}>();
- constructor(fetcher:Fetch=fetch,now:()=>Date=()=>new Date()){this.fetcher=fetcher;this.now=now;}
+ constructor(fetcher:Fetch=fetch,now:()=>Date=()=>new Date(),private pageReader=readPublicPage){this.fetcher=fetcher;this.now=now;}
 
- async #get(url:string,signal:AbortSignal,ua=UA_BROWSER,accept='text/html,application/json,application/xml'):Promise<string>{
+ async #get(url:string,signal:AbortSignal,ua=UA_BROWSER,accept='text/html,application/json,application/xml',redirect:RequestRedirect='follow'):Promise<string>{
   const timeout=AbortSignal.timeout(TIMEOUT_MS),both=AbortSignal.any([signal,timeout]);
   let res:Response;
-  try{res=await this.fetcher(url,{signal:both,redirect:'follow',headers:{'User-Agent':ua,'Accept':accept,'Accept-Language':'en-US,en;q=0.8'}});}
+  try{res=await this.fetcher(url,{signal:both,redirect,headers:{'User-Agent':ua,'Accept':accept,'Accept-Language':'en-US,en;q=0.8'}});}
   catch(e){signal.throwIfAborted();throw new WebError(timeout.aborted?'The lookup timed out.':'The lookup could not connect.');}
   if(!res.ok)throw new WebError(`The lookup failed (${res.status}).`);
   const reader=res.body?.getReader();if(!reader)return '';
@@ -59,12 +81,12 @@ export class WebLookup {
  }
  /** A place name to coordinates (Open-Meteo geocoding, free). */
  async geocode(place:string,signal:AbortSignal):Promise<{name:string;lat:number;lon:number}>{
-  const q=place.replace(/\s+/g,' ').trim().slice(0,80);if(q.length<2)throw new WebError('Which place?');
+  const q=privatePlace(place);if(q.length<2)throw new WebError('Which place?');
   const p=await this.#place(q,signal);return {name:[p.name,p.admin1,p.country].filter(Boolean).join(', '),lat:p.latitude,lon:p.longitude};
  }
  /** Weather for a named place (Fahrenheit, mph by default: HARMONY's owner is in the US). */
  async weather(place:string,signal:AbortSignal,units:'us'|'metric'='us'):Promise<WebResult>{
-  const q=place.replace(/\s+/g,' ').trim().slice(0,80);if(q.length<2)throw new WebError('Which town or city?');
+  const q=privatePlace(place);if(q.length<2)throw new WebError('Which town or city?');
   const key=`w:${units}:${q.toLowerCase()}`;const hit=this.#cached(key);if(hit)return hit;
   const pick=await this.#place(q,signal);
   const u=units==='us'?'&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch':'';
@@ -119,13 +141,14 @@ export class WebLookup {
   return this.#keep(key,{kind:'search',query:q,retrievedAt:this.now().toISOString(),text:lines.join('\n'),sources});
  }
  /** Reads the main text of one public page (for research missions): scripts, styles and navigation removed, clipped.
-  * Only http(s), never local or private addresses. */
+  * The page transport pins a vetted public IPv4 address and follows up to three redirects, checking each one. */
  async read(url:string,signal:AbortSignal,maxChars=1500):Promise<WebResult>{
   const u=safeUrl(redactUrl(url));if(!u)throw new WebError('That is not a web page.');
+  if(sensitiveUrlQuery(u))throw new WebError('Please leave private credentials out of the web address.');
   const host=new URL(u).hostname;
-  if(/^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|0\.|\[|169\.254\.)/.test(host)||!host.includes('.'))throw new WebError('That is not a public web page.');
+  if(!publicHostLiteral(host))throw new WebError('That is not a public web page.');
   const key=`r:${u}`;const hit=this.#cached(key);if(hit)return hit;
-  const html=await this.#get(u,signal);
+  let html:string;try{html=await this.pageReader(u,signal,MAX_BYTES);}catch(error){signal.throwIfAborted();throw new WebError('The public page could not be read safely.');}
   const title=plain(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]??'').slice(0,160)||host;
   const body=(html.match(/<(article|main)[^>]*>([\s\S]*?)<\/\1>/i)?.[2]??html)
    .replace(/<(script|style|nav|header|footer|aside|form|noscript|svg)[^>]*>[\s\S]*?<\/\1>/gi,' ');

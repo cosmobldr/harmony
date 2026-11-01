@@ -1,0 +1,33 @@
+{
+ "description": "IBM Granite Embedding Small English R2 (47M parameters, 384 dimensions, CLS pooling), ONNX export by onnx-community. Used only on this PC for meaning-based memory search.",
+ "license": "Apache-2.0",
+ "attribution": "Granite Embedding Small English R2 by IBM, Apache-2.0; ONNX conversion by onnx-community.",
+ "id": "granite-embedding-small-english-r2",
+ "repository": "onnx-community/granite-embedding-small-english-r2-ONNX",
+ "revision": "1dc7835ba0cb9c76a3618d0bf0c427c97671b3c8",
+ "directory": "data/models/memory/granite-embedding-small-english-r2",
+ "model": "onnx/model.onnx",
+ "tokenizer": "tokenizer.json",
+ "files": [
+  {
+   "path": "data/models/memory/granite-embedding-small-english-r2/onnx/model.onnx",
+   "bytes": 182504,
+   "sha256": "cddb145cd1147ec24a3908b2ca2602b98b20a3d198365cff270b7cb26c98179e"
+  },
+  {
+   "path": "data/models/memory/granite-embedding-small-english-r2/onnx/model.onnx_data",
+   "bytes": 194844160,
+   "sha256": "86a3a705d4598615894d89540ea71a3d9bbdb17a315e79edcd5dfc737222834b"
+  },
+  {
+   "path": "data/models/memory/granite-embedding-small-english-r2/tokenizer.json",
+   "bytes": 2128614,
+   "sha256": "feeb83348dcb033bc6b9d2e1f7906ca9eb2d122845000c9416d894d7c2927149"
+  },
+  {
+   "path": "data/models/memory/granite-embedding-small-english-r2/config.json",
+   "bytes": 1526,
+   "sha256": "1a1710c20911da8c96179716bf44058e54cca6fa7952cce77be83ef05edae3ee"
+  }
+ ]
+}

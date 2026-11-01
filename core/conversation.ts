@@ -30,7 +30,7 @@ export function trimHistory(history:readonly ChatTurn[]):ChatTurn[]{
 export type TranscriptEvent={kind:'speech_start'|'endpoint';segment:number}|{kind:'wake';confidence:number}|{kind:'wake_candidate'}|{kind:'interrupt';word:string;confidence?:number}|{kind?:'transcript';text:string;final:boolean;sttMs:number;segment?:number|null};
 export interface ConversationListener {start(mode:'conversation'|'hands-free'):Promise<{sessionId:string}>;stop():Promise<void>;setTranscriptListener(listener:((event:TranscriptEvent)=>void)|null):void;setListening?(enabled:boolean):void;setWakeWait?(enabled:boolean):void;setInterruptWatch?(enabled:boolean,ignore:readonly string[]):void;standby?(mode:'conversation'|'hands-free'):Promise<void>|void;upgrade?():void;wakeOutcome?(what:'used'|'unused'|'denied'):void;}
 /** Words that cut HARMONY off while it is talking (spotted offline). */
-export const interruptWords=['harmony','stop'] as const;
+export const interruptWords=['harmony','stop','wait'] as const;
 /** "Harmony, what time is it?" → "what time is it?" (the wake word is not part of the request). */
 export function stripWakeWord(text:string):string{return text.replace(/^\s*(?:(?:hey|hi|okay|ok)[\s,]+)?harmony\b[\s,.!?:;-]*/i,'').trim();}
 
@@ -103,17 +103,22 @@ export class ConversationController {
   try{this.listener.setWakeWait?.(true);}catch{}
   this.#set({state:'WAITING',heard:'',transcribing:false});
  }
+ /** A button or hand gesture has no keyword event to re-enable the speech worker for us. */
+ interrupt():boolean{
+  if(!this.#active||this.#challenge||!['THINKING','SPEAKING'].includes(this.#status.state))return false;
+  this.#stopWatching();
+  try{this.listener.setListening?.(true);}catch{return false;}
+  this.#heard({kind:'interrupt',word:'manual'},this.#generation);return true;
+ }
  /** Step 25: a hand sign seen by the camera. "stop" (a held-up palm) cuts in like saying "stop" while she's talking;
   * "wave" wakes her while she's waiting for "Harmony" (without teaching the wake-word learner anything). */
  gesture(sign:'stop'|'wave'):boolean{
   if(!this.#active)return false;
   const g=this.#generation;
-  if(sign==='stop'){
-   if(!['THINKING','SPEAKING'].includes(this.#status.state))return false;
-   this.#heard({kind:'interrupt',word:'gesture'},g);return true;
-  }
+  if(sign==='stop')return this.interrupt();
   if(this.#status.state!=='WAITING')return false;
   try{this.listener.setWakeWait?.(false);}catch{} // the speech worker didn't hear a wake word, so tell it to listen
+  try{this.listener.setListening?.(true);}catch{return false;}
   this.#heard({kind:'wake',confidence:1},g);this.#wakePending=false;return true;
  }
  /** Talk-start speed: loads the brain and the voice ahead of time, while nothing else is going on, so pressing "Talk to
@@ -245,7 +250,8 @@ export class ConversationController {
   if(this.#wakePending&&DENY.test(text.toLowerCase().replace(/^\s*(hey\s+)?harmony[,.!]?\s*/,'').replace(/[.!?,]+$/,'').trim())){this.#wakeResult('denied');if(this.#handsFree)this.#enterWaiting();else this.#set({heard:'',transcribing:false});return;}
   // With an endpoint, transcription time is the real wait you experienced (including any queueing).
   const sttMs=endpointAt!==null?Math.round(performance.now()-endpointAt):Number.isFinite(event.sttMs)?Math.round(event.sttMs):null;
-  this.#turnTask=this.#turn(text,sttMs,generation,endpointAt,segment).finally(()=>{this.#turnTask=null;});
+  const task=this.#turn(text,sttMs,generation,endpointAt,segment).finally(()=>{if(this.#turnTask===task)this.#turnTask=null;});
+  this.#turnTask=task;
  }
  async #turn(text:string,sttMs:number|null,generation:number,endpointAt:number|null=null,segment:number|null=null){
   const abort=new AbortController();this.#turnAbort=abort;
@@ -373,15 +379,14 @@ export class ConversationController {
     outcome='cancelled';this.#stopWatching();this.#listeningSince=performance.now();try{this.listener.setListening?.(true);}catch{}this.#set({state:'LISTENING',speechSession:null,heard:'',reply:''});this.#startFollowup(generation);return;
    }
    outcome=abort.signal.aborted||generation!==this.#generation?'cancelled':'failed';
-   await this.speech.cancelTurn().catch(()=>{});
+   if(this.#turnAbort===abort)await this.speech.cancelTurn().catch(()=>{});
    if(generation===this.#generation&&outcome==='failed'){
     // A failed reply returns to listening rather than ending the conversation.
     this.#stopWatching();this.#listeningSince=performance.now();try{this.listener.setListening?.(true);}catch{}this.#set({state:'LISTENING',speechSession:null,error:'That reply did not finish. Try saying it again.'});this.#startFollowup(generation);
    }
   }finally{
-   profiler.finish(outcome);if(generation===this.#generation)this.#set({trace:profiler.snapshot()});
-   if(this.#turnAbort===abort)this.#turnAbort=null;
-   this.server.scheduleIdle();
+   profiler.finish(outcome);if(generation===this.#generation&&this.#turnAbort===abort)this.#set({trace:profiler.snapshot()});
+   if(this.#turnAbort===abort){this.#turnAbort=null;this.server.scheduleIdle();}
   }
  }
  /** Speaks a short announcement (a due reminder). During a conversation it waits for the current reply, pauses
@@ -418,7 +423,7 @@ export class ConversationController {
    turn.push(text);turn.finish();
    await Promise.race([turn.done,fail]);
   }catch{
-   await this.speech.cancelTurn().catch(()=>{});
+   if(!this.#interruptedAnnouncement)await this.speech.cancelTurn().catch(()=>{});
   }finally{
    this.#announcing--;
    if(conversation!==null&&this.#generation===conversation&&this.#active&&this.#interruptedAnnouncement){
