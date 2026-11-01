@@ -28,7 +28,7 @@ export function Companion() {
   const mic=audio==='CAPTURING'?'Microphone on':audio==='OFF'?'Microphone off':audio==='ERROR'?'Microphone error':audio?'Microphone changing…':'Microphone unknown';
   return <main className="desktop-companion" aria-label="HARMONY desktop companion">
     <div className="companion-handle" title="Drag to move HARMONY">HARMONY <span>⋮⋮</span></div>
-    <div className="companion-orb"><Suspense fallback={null}><Presence mode={presenceMode(snapshot,false)} reducedMotion={false} resourceConstrained={processingVisualBudget(snapshot)} transparent/></Suspense></div>
+    <div className="companion-orb"><Suspense fallback={null}><Presence mode={presenceMode(snapshot,false)} reducedMotion={reduced} resourceConstrained={processingVisualBudget(snapshot)} transparent/></Suspense></div>
     <section className="companion-controls">
       <p role="status">{stopped?'Work stopped':snapshot?.speechOutput?.state==='PLAYING'?'Voice preview':snapshot?.system==='PASSIVE'?'Standing by':snapshot?.system??'Connecting…'}</p>
       <small className={audio==='CAPTURING'?'mic-live':''}>{mic}</small>

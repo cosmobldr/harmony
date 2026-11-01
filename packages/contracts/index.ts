@@ -40,6 +40,7 @@ export interface Snapshot extends RuntimeState {
   work?:{jobs:import('../../core/worklog.ts').JobView[];summary:string};
   wake?:import('../../core/wake-learner.ts').WakeStats;
   drills?:import('../../core/security-drills.ts').DrillReport|null;
+  pcReview?:import('../../core/weekly-pc-review.ts').PcReviewRecord[];
   connectivity?:import('../../core/connectivity.ts').ConnectivityStatus;
   speed?:import('../../core/speed-scoreboard.ts').Scoreboard;
   jobs?:import('../../core/job-scout.ts').JobsView;
@@ -82,6 +83,7 @@ export interface HarmonyBridge {
   localClear():Promise<void>;
   conversationStart(handsFree?:boolean):Promise<{sessionId:string}>;
   conversationStop():Promise<void>;
+  conversationInterrupt():Promise<boolean>;
   reminderCancel(id:string):Promise<boolean>;
   reminderDismiss(id:string):Promise<boolean>;
   openSource(url:string):Promise<boolean>;

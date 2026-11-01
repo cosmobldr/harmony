@@ -3,8 +3,8 @@
 
 A personal voice assistant that runs on your own Windows PC. You talk, she answers out loud, and she can set
 reminders, look things up, read your screen, run your music, keep a work log, plan overnight research, and show a
-live 3D globe of what's happening in the world. Her hearing, brain and voice run on the PC itself; nothing you say is
-sent anywhere, and the internet is only used for things that need it (weather, news, searches, live world data).
+live 3D globe of what's happening in the world. Her hearing, local brain and local voice run on the PC itself. When you
+request online features, relevant details such as search terms or place names are sent to the services providing them.
 
 > “System nominal. Your life choices remain outside warranty.”
 
@@ -13,8 +13,8 @@ Built by Alec Penn as a first real project, with a lot of help from Claude. It's
 
 ## What she can do
 
-- **Talk naturally.** Say “Harmony” anywhere in a sentence. She knows when you've finished, answers in under a second
-  for simple things, and stops when you say “stop” or hold up your palm.
+- **Talk naturally.** Say “Harmony” anywhere in a sentence. She detects when you've finished and can stop when you say
+  “stop” or hold up your palm. Response time varies with the request, hardware and model readiness.
 - **Reminders and timers**, by voice, with undo.
 - **Remember things you ask her to** (and nothing you didn't), and find them again by meaning.
 - **Look things up:** weather, news, web search, Wikipedia, bus arrivals (Madison Metro), and public world feeds:
@@ -25,12 +25,12 @@ Built by Alec Penn as a first real project, with a lot of help from Claude. It's
 - **Projects and a work log:** “add a task”, “we decided…”, “where was I?”, “new job, unit 214, leaking faucet”.
 - **Email and calendar (optional, read-only):** a morning triage of what needs you; she can't send email.
 - **Overnight research (Spiral Time):** save questions for Claude to research while you sleep.
-- **Security:** voice and face checks for risky actions, a lock when you're away, secrets masked before anything
-  leaves the PC, and monthly self-attack drills.
+- **Security:** optional voice and face checks for risky actions, a lock when you're away, filtering for common secret
+  patterns in supported outbound paths, and monthly self-attack drills. The filter cannot guarantee it catches every secret.
 - **Look after herself:** one-click updates with rollback, daily backups, offline mode, Wi-Fi reconnect, speed
   tracking.
 
-How it all fits together: **[docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md)**.
+Get started: **[HARMONY user guide](docs/USER-GUIDE.md)**. For the technical picture, see [How HARMONY works](docs/HOW-IT-WORKS.md).
 
 ## What you need
 

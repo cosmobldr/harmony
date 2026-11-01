@@ -31,7 +31,7 @@ export function LocalAskPanel({status,system}:{status?:LocalReasoningStatus;syst
  }
  const first=status?.trace?.metrics.llm_first_token_ms;
  return <section className="reasoning-panel local-ask"><h3>Ask HARMONY · free on this PC</h3>
-  <p className="panel-intro">Runs privately on your computer. No account, no cost and nothing is sent online. It can't use tools, files or the microphone yet.</p>
+  <p className="panel-intro">The local model runs on your computer. It can use available tools; requests such as weather or web searches may contact online services.</p>
   <p className="panel-intro" aria-label="Local model status">{modelLine(status)}</p>
   {!working&&<><label>Your request<textarea aria-label="Your request to local HARMONY" value={prompt} maxLength={8000} rows={3} disabled={system!=='PASSIVE'||pending} onChange={event=>setPrompt(event.target.value)}/></label>
    <button className="primary" disabled={!installed||!prompt.trim()||system!=='PASSIVE'||pending} onClick={()=>void action('ask')}>Ask</button></>}

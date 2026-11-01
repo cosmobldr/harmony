@@ -40,6 +40,41 @@ test('weather picks the named region, uses Fahrenheit, and labels the source',as
  await expect(new WebLookup(fake(u=>u.includes('geocoding')?{body:'{"results":[]}'}:undefined).f).weather('Nowhereville',signal())).rejects.toThrow(WebError);
 });
 
+test('place lookups reject recognized secrets before any network request',async()=>{
+ const {f,seen}=fake(()=>undefined);const web=new WebLookup(f);
+ await expect(web.geocode('Madison password: fixturepass',signal())).rejects.toThrow('private information');
+ await expect(web.weather('Madison pin 4821',signal())).rejects.toThrow('private information');
+ expect(seen).toEqual([]);
+});
+
+test('page reads refuse sensitive query parameters and do not follow redirects',async()=>{
+ const calls:{url:string;redirect:RequestRedirect|undefined}[]=[];
+ const fetcher=(async(input:RequestInfo|URL,init?:RequestInit)=>{
+  calls.push({url:String(input),redirect:init?.redirect});
+  return new Response('<title>Public page</title><main>Useful content</main>');
+ }) as typeof fetch;
+ const web=new WebLookup(fetcher,undefined,async(url,signal)=>{const response=await fetcher(url,{signal,redirect:'error'});return response.text();});
+ for(const url of ['https://example.org/?api_key=fixture','https://example.org/?access%5Ftoken=fixture','https://example.org/?password=abc'])
+  await expect(web.read(url,signal())).rejects.toThrow('private credentials');
+ expect(calls).toEqual([]);
+ const result=await web.read('https://example.org/article?section=history',signal());
+ expect(result.text).toContain('Useful content');
+ expect(calls).toEqual([{url:'https://example.org/article?section=history',redirect:'error'}]);
+});
+
+test('page reads reject reserved address literals without making a request',async()=>{
+ const {f,seen}=fake(()=>({body:'unexpected'}));const web=new WebLookup(f);
+ for(const host of ['localhost','localhost.','sub.localhost','127.1','0x7f000001','10.1.2.3','100.64.0.1','169.254.169.254','172.31.0.1','192.168.0.1','192.0.2.1','198.18.0.1','198.51.100.2','203.0.113.9','224.0.0.1','240.0.0.1','[::1]'])
+  await expect(web.read(`http://${host}/`,signal())).rejects.toThrow('not a public web page');
+ expect(seen).toEqual([]);
+});
+
+test('the literal-address filter permits ordinary public addresses and domain names',async()=>{
+ const {f,seen}=fake(()=>({body:'<main>Public fixture</main>'}));const web=new WebLookup(f,undefined,async(url,signal)=>{const response=await f(url,{signal,redirect:'error'});return response.text();});
+ for(const host of ['8.8.8.8','10.example.org'])expect((await web.read(`https://${host}/`,signal())).text).toContain('Public fixture');
+ expect(seen).toHaveLength(2);
+});
+
 test('news reads headlines with their publishers',async()=>{
  const r=await new WebLookup(fake(u=>u.includes('news.google.com/rss/search?q=packers')?{body:rss}:undefined).f).news('packers',signal());
  expect(r.text).toContain('[1] Packers win in overtime (ESPN');expect(r.text).toContain('City council approves budget & parks plan (Wisconsin State Journal');

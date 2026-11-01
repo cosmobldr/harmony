@@ -60,6 +60,8 @@ import {RoutineStore,describeSteps} from '../../../core/routines.ts';
 import {ClaudeBriefs} from '../../../core/claude-brief.ts';
 import {WakeLearner} from '../../../core/wake-learner.ts';
 import {SecurityDrills,drillSummary} from '../../../core/security-drills.ts';
+import {WeeklyPcReview,WeeklyPcReviewScheduler} from '../../../core/weekly-pc-review.ts';
+import {collectWindowsEvidence} from '../../../core/windows-security-evidence.ts';
 import {Connectivity,connectivityText} from '../../../core/connectivity.ts';
 import {SpeedScoreboard} from '../../../core/speed-scoreboard.ts';
 import {triage,briefText,draftPrompt,cleanDraft,composeUrl,replySubject,type TriageResult,type Draft} from '../../../core/inbox-triage.ts';
@@ -405,6 +407,21 @@ else {
       if(r.failed)interruptions.raise({source:'system',key:`drills:${r.at.slice(0,10)}`,text:drillSummary(r),importance:.9,urgency:.6,confidence:1,relevance:1,expiresAt:Date.now()+24*3600000});
       runtime?.publish();});
     drillsRef=drills;const drillTimer=setInterval(()=>drills.tick(),60*60000);drillTimer.unref?.();
+    // Read-only Windows inventory; test profiles never inspect the real Windows installation.
+    let pcReviewTimer:ReturnType<typeof setInterval>|null=null,pcReviewFirst:ReturnType<typeof setTimeout>|null=null;
+    if(process.platform==='win32'&&!process.env.HARMONY_TEST_PROFILE){
+      try{
+        const review=new WeeklyPcReview(budgetDatabase,signal=>collectWindowsEvidence(root,signal));
+        const scheduler=new WeeklyPcReviewScheduler(review,()=>running()&&!guardian.status().locked,record=>{
+          const text=!record?'The weekly PC review could not run. Check Windows access.':record.incomplete.length?'The weekly PC review was incomplete. Open Settings for details.':record.warnings.length||record.changeCount?'The weekly PC review has items to look at in Settings.':'';
+          if(text)interruptions.raise({source:'system',key:'weekly-pc-review',text,importance:.7,urgency:.4,confidence:1,relevance:1,expiresAt:Date.now()+24*3600000});
+          runtime?.publish();
+        });
+        runtime.pcReview={snapshot:()=>review.history(),stop:()=>scheduler.stop()};
+        pcReviewFirst=setTimeout(()=>{void scheduler.tick();},90000);pcReviewFirst.unref?.();
+        pcReviewTimer=setInterval(()=>{void scheduler.tick();},5*60000);pcReviewTimer.unref?.();
+      }catch{interruptions.raise({source:'system',key:'weekly-pc-review-error',text:'The weekly PC review could not load its saved history.',importance:.7,urgency:.4,confidence:1,relevance:1,expiresAt:Date.now()+24*3600000});}
+    }
     // Step 17: the end-of-day work summary, once, after 4:30 PM on days something was logged. Just for Alec.
     const workTimer=setInterval(()=>{try{
       const d=new Date(),day=d.toDateString();if(d.getHours()*60+d.getMinutes()<16*60+30)return;
@@ -465,7 +482,7 @@ else {
       stop:async()=>{void memoryEmbedder?.stop();void desktop?.stop();haltMissions();speech.dropStandby();await runtime!.stop();},
       changed:()=>runtime?.publish()});
     phone.start();runtime.companion={snapshot:()=>phone.status()};
-    watchers=[calendarWatch,screenWatch,missionRunner,{stop:()=>clearInterval(idleTimer)},{stop:()=>clearInterval(guardTimer)},{stop:()=>clearInterval(modelTimer)},{stop:()=>{void phone.stop();}},{stop:()=>{void guardWorker.stop();}},{stop:()=>{void godsEyeWindow.close();void godsEye.stop();}},{stop:()=>watch.stop()},{stop:()=>brief.stop()}];
+    watchers=[calendarWatch,screenWatch,missionRunner,{stop:()=>{if(pcReviewTimer)clearInterval(pcReviewTimer);if(pcReviewFirst)clearTimeout(pcReviewFirst);runtime?.pcReview?.stop();}},{stop:()=>clearInterval(idleTimer)},{stop:()=>clearInterval(guardTimer)},{stop:()=>clearInterval(modelTimer)},{stop:()=>{void phone.stop();}},{stop:()=>{void guardWorker.stop();}},{stop:()=>{void godsEyeWindow.close();void godsEye.stop();}},{stop:()=>watch.stop()},{stop:()=>brief.stop()}];
     runtime.guard={snapshot:()=>guardian.status()};runtime.update={snapshot:()=>cached('update',10000,()=>updater.status())};runtime.work={snapshot:()=>work.snapshot()};runtime.wake={snapshot:()=>wake.stats()};runtime.drills={snapshot:()=>drillsRef?.last??null};runtime.connectivity={snapshot:()=>connectivity.status()};runtime.speed={snapshot:()=>cached('speed',15000,()=>speedBoard.board())};runtime.jobs={snapshot:()=>cached('jobs',3000,()=>jobScout.view())};runtime.gestures={snapshot:gestureSnapshot};runtime.network={snapshot:()=>cached('network',3000,()=>({...network.view(),on:networkOn(),reconnect:wifi.view(reconnectOn())}))};runtime.routines={snapshot:()=>cached('routines',3000,()=>routines.list().map(r=>({...r,plain:describeSteps(r.steps)})))};
     conversation.onTimed=(t,k)=>{try{speedBoard.record(t,k);}catch{}};conversation.onStartup=ms=>{try{speedBoard.startup(ms);}catch{}
       // How long "Talk to HARMONY" took, by stage, kept in .runtime/talk-start.json (the last 20 starts).
@@ -994,6 +1011,10 @@ else {
     });
     ipcMain.handle('harmony:voice-stop',(event,...args:unknown[])=>{
       if(!trustedWindow(event))throw new Error('Untrusted voice sender');validateNoArguments(args);return output.stop();
+    });
+    ipcMain.handle('harmony:conversation-interrupt',(event,...args:unknown[])=>{
+      if(!chamberSender(event))throw new Error('Untrusted conversation sender');
+      validateNoArguments(args);return conversation.interrupt();
     });
     const startAudio=async(mode:'test'|'wake')=>{
         if(['PREPARING','STARTING','STREAMING','PLAYING'].includes(output.snapshot().state))throw new Error('Stop the voice preview first');

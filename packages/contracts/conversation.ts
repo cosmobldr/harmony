@@ -27,5 +27,5 @@ export interface ConversationStatus {
  /** How long starting took, measured from the button press (ms): speech model, brain, voice, everything ready. */
  startup:{speechMs:number|null;brainMs:number|null;voiceMs:number|null;totalMs:number|null}|null;
 }
-export const conversationVoiceLabel='Piper Alba · Scottish-accented test voice (Australian voice still to come)';
+export const conversationVoiceLabel='Local Piper voice';
 export const emptyConversation:ConversationStatus={state:'OFF',handsFree:false,interruptions:0,heard:'',transcribing:false,reply:'',speechSession:null,ignoredWhileBusy:0,error:null,timing:null,trace:null,voiceLabel:conversationVoiceLabel,announcement:null,sources:[],startup:null};

@@ -299,6 +299,14 @@ test('words HARMONY says itself are ignored for cutting in, and watching ends be
  const off=h.calls.lastIndexOf('watch.off'),listen=h.calls.lastIndexOf('mic.listen');expect(off).toBeGreaterThan(-1);expect(off).toBeLessThan(listen);
  await h.c.stop();
 });
+test('wait can interrupt, and is suppressed when HARMONY says it herself',async()=>{
+ const chat:LocalChat={async *stream(){yield {type:'text',text:'Please wait a moment.'};yield {type:'completed',inputTokens:1,outputTokens:1,finish:'stop'};}};
+ const h=harness({chat});await h.c.start();await tick();h.say('Hello',true,0);await tick();
+ expect(h.calls).toContain('watch:wait');
+ h.emit({kind:'interrupt',word:'harmony',confidence:.9});await tick();expect(h.c.snapshot().state).toBe('LISTENING');
+ h.say('Another question',true,1);await tick();h.emit({kind:'interrupt',word:'wait',confidence:.95});await tick();
+ expect(h.c.snapshot().state).toBe('LISTENING');await h.c.stop();
+});
 test('a reminder announcement can be cut off too, and then HARMONY listens',async()=>{
  const h=harness();await h.c.start();await tick();
  const done=h.c.announce('Reminder: stop by the store.');await tick();expect(h.c.snapshot().state).toBe('SPEAKING');expect(h.calls).toContain('watch:stop');
@@ -422,6 +430,7 @@ test('challenge words: mid-turn, the mic opens and what is heard goes to the gua
  h.say('Open Spotify',true,0);await tick();expect(h.c.snapshot().state).toBe('THINKING');
  h.calls.length=0;
  expect(h.c.challenge(true)).toBe(true);expect(h.calls).toEqual(['watch.off','mic.listen']);
+ expect(h.c.interrupt()).toBe(false);expect(h.c.gesture('stop')).toBe(false);
  // HARMONY then says the words; speaking must not turn the interrupt watch back on.
  h.emit({kind:'speech_start',segment:5});h.say('amber maple',false,5);h.say('Amber, maple, tiger.',true,5);
  expect(heard).toEqual([['Amber, maple, tiger.',5]]);expect(h.c.snapshot().heard).toBe('Open Spotify');
@@ -479,12 +488,53 @@ test('the wake word learns from what follows: a request, nothing, or "never mind
 test('hand signs: a held-up palm cuts her off like "stop", and a wave wakes her when hands-free (not taught to the wake learner)',async()=>{
  const h=harness({followupMs:50});await h.c.start({handsFree:true});await tick();
  expect(h.c.gesture('stop')).toBe(false); // nothing to stop
- expect(h.c.gesture('wave')).toBe(true);expect(h.c.snapshot().state).toBe('LISTENING');expect(h.calls).toContain('mic.nowait');
+ const wakeBefore=h.calls.length;expect(h.c.gesture('wave')).toBe(true);expect(h.c.snapshot().state).toBe('LISTENING');
+ expect(h.calls.slice(wakeBefore,wakeBefore+2)).toEqual(['mic.nowait','mic.listen']);
  h.say('Tell me a long story',true,0);await tick();expect(h.c.snapshot().state).toBe('THINKING');
  expect(h.c.gesture('wave')).toBe(false); // only while waiting
+ const before=h.calls.length;
  expect(h.c.gesture('stop')).toBe(true);expect(h.c.snapshot()).toMatchObject({state:'LISTENING',interruptions:1});expect(h.calls).toContain('voice.cancel');
+ expect(h.calls.slice(before, before+2)).toEqual(['watch.off','mic.listen']);
  expect(h.calls.filter(c=>c.startsWith('wake:'))).toEqual([]);
  await h.c.stop();expect(h.c.gesture('wave')).toBe(false);
+});
+
+test('manual interruption resumes microphone processing without ending the conversation',async()=>{
+ const h=harness();await h.c.start();await tick();h.say('Tell me something',true,0);await tick();
+ const before=h.calls.length;expect(h.c.interrupt()).toBe(true);
+ expect(h.calls.slice(before,before+2)).toEqual(['watch.off','mic.listen']);
+ expect(h.c.snapshot()).toMatchObject({state:'LISTENING',interruptions:1});
+ expect(h.c.interrupt()).toBe(false);expect(h.calls).not.toContain('mic.stop');
+ await h.c.stop();
+});
+test('a late cancelled turn cannot clear the newer turn or start its queued announcement',async()=>{
+ let finishFirst!:()=>void,finishSecond!:()=>void,requests=0;
+ const first=new Promise<void>(r=>{finishFirst=r;}),second=new Promise<void>(r=>{finishSecond=r;});
+ const chat:LocalChat={async *stream(){
+  const n=++requests;await (n===1?first:second);
+  yield {type:'text',text:'Ready.'};yield {type:'completed',inputTokens:1,outputTokens:1,finish:'stop'};
+ }};
+ const h=harness({chat});await h.c.start();h.say('First request',true,0);await tick();
+ expect(h.c.interrupt()).toBe(true);h.say('Second request',true,1);await tick();
+ expect(requests).toBe(2);const idleCount=h.calls.filter(c=>c==='brain.idle').length;
+ finishFirst();await tick(15);expect(h.calls.filter(c=>c==='brain.idle')).toHaveLength(idleCount);
+ let announced=false;const announcement=h.c.announce('Reminder: drink water.').then(()=>{announced=true;});
+ await tick(20);expect(announced).toBe(false);
+ finishSecond();await tick(20);expect(h.turns).toHaveLength(1);h.turns[0].play();
+ await tick(30);expect(h.turns).toHaveLength(2);h.turns[1].play();await announcement;
+ expect(announced).toBe(true);await h.c.stop();
+});
+test('a late cancelled turn cannot cancel the next spoken response',async()=>{
+ let release!:()=>void,requests=0;const first=new Promise<void>(r=>{release=r;});
+ const chat:LocalChat={async *stream(){
+  if(++requests===1)await first;
+  yield {type:'text',text:'Ready.'};yield {type:'completed',inputTokens:1,outputTokens:1,finish:'stop'};
+ }};
+ const h=harness({chat});await h.c.start();h.say('First request',true,0);await tick();
+ expect(h.c.interrupt()).toBe(true);h.say('Second request',true,1);await tick(15);
+ expect(h.turns).toHaveLength(1);const cancellations=h.calls.filter(c=>c==='voice.cancel').length;
+ release();await tick(15);expect(h.calls.filter(c=>c==='voice.cancel')).toHaveLength(cancellations);
+ expect(h.c.snapshot().speechSession).toBe('turn-1');h.turns[0].play();await tick();await h.c.stop();
 });
 
 test('ending a conversation normally keeps the idle voice loaded; STOP unloads it',async()=>{

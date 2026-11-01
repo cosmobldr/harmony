@@ -158,7 +158,7 @@ optional encrypted off-PC copies (`core/backup.ts`, `core/offsite-backup.ts`); o
 
 | What | Where to | When |
 |---|---|---|
-| Search words, news topics, place names | DuckDuckGo/Mojeek, Google News, Open-Meteo, Wikipedia | Only when you ask something that needs it; secrets masked first |
+| Search words, news topics, place names | DuckDuckGo/Mojeek, Google News, Open-Meteo, Wikipedia | Only when you ask something that needs it; common secret patterns are filtered, but the filter is not exhaustive |
 | Requests for public feeds | USGS, NOAA, NASA, GDACS, CISA, Madison Metro and others | When you ask, watch an area or open God's Eye; nothing about you is in them |
 | Gmail and Calendar reads | Google, with your sign-in | Only if you connect them; read-only, she can't send |
 | Spiral Time tickets | The local `handoff` folder, for Claude | When you start Spiral Time; secrets masked |

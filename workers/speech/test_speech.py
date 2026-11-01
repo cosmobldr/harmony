@@ -38,6 +38,7 @@ class FakeDetector:
     def __init__(self,wake_at,end_sample):self.calls=0;self.wake_at=wake_at;self.end_sample=end_sample;self.resets=0
     def reset(self):self.resets+=1
     def set_words(self,words):self.words=dict(words)
+    def set_preview_enabled(self,enabled):self.preview_enabled=enabled
     def accept(self,pcm):
         self.calls+=1
         hit=self.calls==self.wake_at
@@ -50,7 +51,7 @@ def test_wake_word_replays_the_rest_of_the_sentence_into_the_segmenter():
     events=[];emitted=[];segmenter=speech.Segmenter(lambda audio,final,segment:events.append((len(audio),final)),partials=False)
     detector=FakeDetector(wake_at=20,end_sample=15*512);transcriber=FakeTranscriber()
     waiter=speech.WakeWaiter(detector,segmenter,transcriber,emitted.append)
-    waiter.wait(True);assert detector.resets==1 and transcriber.dropped==1 and not segmenter.listening
+    waiter.wait(True);assert detector.resets==1 and detector.preview_enabled and transcriber.dropped==1 and not segmenter.listening
     loud=np.ones(512,np.float32)*.1;raw=b'\x00\x00'*512
     for _ in range(20):waiter.accept(raw,loud,.9)
     assert [e['type'] for e in emitted]==['wake_candidate','wake'] and not waiter.waiting and segmenter.listening
@@ -64,17 +65,43 @@ def test_interrupt_watch_cuts_in_and_keeps_the_new_request():
     events=[];emitted=[];segmenter=speech.Segmenter(lambda audio,final,segment:events.append((len(audio),final)),partials=False)
     detector=FakeDetector(wake_at=10,end_sample=8*512);waiter=speech.WakeWaiter(detector,segmenter,FakeTranscriber(),emitted.append)
     segmenter.set_listening(False)
-    waiter.watch_interrupt(True,['stop']);assert waiter.mode=='interrupt' and detector.words=={'harmony':.8}
-    waiter.watch_interrupt(True,[]);assert detector.words=={'harmony':.8,'stop':.9} and detector.resets==1
+    waiter.watch_interrupt(True,['stop']);assert waiter.mode=='interrupt' and not detector.preview_enabled and detector.words=={'harmony':.8,'wait':.9}
+    waiter.watch_interrupt(True,[]);assert detector.words=={'harmony':.8,'stop':.9,'wait':.9} and detector.resets==1
     loud=np.ones(512,np.float32)*.1;raw=b'\x00\x00'*512
     for _ in range(10):waiter.accept(raw,loud,.9)
     assert [e['type'] for e in emitted]==['interrupt'] and emitted[0]['word']=='stop' and segmenter.listening and waiter.mode is None
     for _ in range(10):waiter.accept(raw,loud*0,0)
     assert events and events[-1]==((2+10)*512,True)
     # Ignoring every word turns watching off; the hands-free wait is never replaced by an interrupt watch.
-    waiter.watch_interrupt(True,['stop','harmony']);assert waiter.mode is None
+    waiter.watch_interrupt(True,['stop','harmony','wait']);assert waiter.mode is None
     waiter.wait(True);waiter.watch_interrupt(True,[]);assert waiter.mode=='wake'
     waiter.watch_interrupt(False,[]);assert waiter.mode=='wake'
+
+def test_manual_cut_in_turns_off_watcher_and_transcribes_the_followup():
+    events=[]
+    segmenter=speech.Segmenter(lambda audio,final,segment:events.append((final,segment)),partials=False)
+    detector=FakeDetector(wake_at=10**9,end_sample=None)
+    waiter=speech.WakeWaiter(detector,segmenter,FakeTranscriber(),lambda e:None)
+    segmenter.set_listening(False);waiter.watch_interrupt(True,[])
+    # These are the ordered worker commands sent by the desktop button or stop gesture.
+    waiter.watch_interrupt(False,[]);segmenter.set_listening(True)
+    frame=np.ones(512,np.float32)*.1;raw=b'\x00\x00'*512
+    for _ in range(20):waiter.accept(raw,frame,.9)
+    for _ in range(10):waiter.accept(raw,frame*0,0)
+    assert events==[(True,0)] and detector.calls==0
+
+def test_wave_wake_turns_off_waiter_and_transcribes_the_followup():
+    events=[]
+    segmenter=speech.Segmenter(lambda audio,final,segment:events.append((final,segment)),partials=False)
+    detector=FakeDetector(wake_at=10**9,end_sample=None)
+    waiter=speech.WakeWaiter(detector,segmenter,FakeTranscriber(),lambda e:None)
+    waiter.wait(True)
+    # These are the ordered worker commands sent by a wave gesture.
+    waiter.wait(False);segmenter.set_listening(True)
+    frame=np.ones(512,np.float32)*.1;raw=b'\x00\x00'*512
+    for _ in range(20):waiter.accept(raw,frame,.9)
+    for _ in range(10):waiter.accept(raw,frame*0,0)
+    assert events==[(True,0)] and detector.calls==0
 
 def test_while_waiting_nothing_is_transcribed():
     events=[];segmenter=speech.Segmenter(lambda audio,final,segment:events.append(final),partials=False)
@@ -109,6 +136,49 @@ def test_wake_gate_requires_exact_confident_word_and_debounces():
     assert gate.consider([{'word':'harmony','conf':.9,'start':0,'end':1}],48000) is None
     gate.reset_utterance()
     assert gate.consider([{'word':'harmony','conf':.95,'start':0,'end':1}],50000)==.95
+
+def test_wait_interrupts_unless_it_is_part_of_a_sentence():
+    import runpy
+    gate=runpy.run_path(str(Path(__file__).with_name('wake.py')))['WakeGate']({'harmony':.8,'stop':.9,'wait':.9})
+    # "I can't wait" from a TV or someone nearby is not an interruption; nor is unreadable timing after such a word.
+    assert gate.consider([{'word':"can't",'conf':1,'start':0,'end':.4},{'word':'wait','conf':1,'start':.45,'end':.8}],16000) is None
+    assert gate.consider([{'word':'to','conf':1,'start':0},{'word':'wait','conf':1,'start':.45,'end':.8}],16000) is None
+    # "Wait!" on its own interrupts.
+    assert gate.consider([{'word':'wait','conf':.95,'start':0,'end':.4}],16000)==.95
+    # Her own voice heard through the speakers just before a real "wait" must not block it.
+    gate.reset_utterance()
+    assert gate.consider([{'word':'weather','conf':1,'start':0,'end':.4},{'word':'wait','conf':.93,'start':.45,'end':.8}],64000)==.93
+    # After a long enough pause even "to ... wait" is a fresh command.
+    gate.reset_utterance()
+    assert gate.consider([{'word':'to','conf':1,'start':0,'end':.3},{'word':'wait','conf':.92,'start':1.4,'end':1.7}],112000)==.92
+    # "stop" and "Harmony" still count anywhere in a sentence.
+    gate.reset_utterance()
+    assert gate.consider([{'word':'to','conf':1,'start':0,'end':.3},{'word':'stop','conf':.95,'start':.35,'end':.6}],160000)==.95
+
+def test_preview_recognizer_runs_only_when_wake_feedback_is_needed():
+    import runpy
+    module=runpy.run_path(str(Path(__file__).with_name('wake.py')))
+    class Recognizer:
+        def __init__(self,partial):self.calls=0;self.resets=0;self.partial=partial
+        def AcceptWaveform(self,pcm):self.calls+=1;return False
+        def PartialResult(self):return self.partial
+        def Reset(self):self.resets+=1
+    detector=module['WakeDetector'].__new__(module['WakeDetector'])
+    detector.recognizer=Recognizer('{"partial_result":[]}')
+    detector.preview=Recognizer('{"partial":"harmony"}')
+    detector.gate=module['WakeGate']()
+    detector.samples=detector.since_reset=detector.reset_base=detector.candidate_frames=0
+    detector.candidate_sent=False;detector.preview_enabled=True
+    raw=b'\x00\x00'*512
+    assert not detector.accept(raw)['candidate']
+    assert detector.accept(raw)['candidate']
+    detector.set_preview_enabled(False)
+    assert not detector.accept(raw)['candidate']
+    assert detector.recognizer.calls==3 and detector.preview.calls==2
+    detector.set_preview_enabled(True)
+    assert not detector.accept(raw)['candidate']
+    assert detector.accept(raw)['candidate']
+    assert detector.recognizer.calls==5 and detector.preview.calls==4
 
 import threading,time
 def _speculative(recognize):

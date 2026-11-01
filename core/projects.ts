@@ -87,7 +87,7 @@ export class ProjectStore {
   return this.#tx(()=>{const before=this.activeId();this.#setActive(id);return before;});
  }
  /** Marks the active project as worked on now (called once per conversation turn). */
- touch(){const id=this.activeId();if(id)this.db.prepare('UPDATE projects SET last_active_at=? WHERE id=?').run(this.now().toISOString(),id);}
+ touch(projectId:string|null=this.activeId()){if(projectId)this.db.prepare('UPDATE projects SET last_active_at=? WHERE id=?').run(this.now().toISOString(),projectId);}
  update(id:string,patch:Partial<Pick<Project,'description'|'goals'|'status'|'world'>>){
   const p=this.get(id);if(!p)return false;
   const next={description:patch.description!==undefined?clean(patch.description,300):p.description,goals:patch.goals!==undefined?clean(patch.goals,600):p.goals,
@@ -102,7 +102,7 @@ export class ProjectStore {
   if(Number(this.db.prepare('SELECT COUNT(*) AS n FROM project_notes WHERE project_id=?').get(projectId)?.n??0)>=MAX_NOTES)throw new ReminderInputError('This project has a lot of notes. Clear some finished ones first.');
   const n:ProjectNote={id:randomUUID(),projectId,kind,text:t,open:kind==='task'||kind==='blocker',createdAt:this.now().toISOString(),closedAt:null};
   this.db.prepare('INSERT INTO project_notes (id,project_id,kind,text,open,created_at,closed_at) VALUES (?,?,?,?,?,?,NULL)').run(n.id,projectId,kind,t,n.open?1:0,n.createdAt);
-  this.touch();return n;
+  this.touch(projectId);return n;
  }
  getNote(id:string):ProjectNote|null{const r=this.db.prepare('SELECT * FROM project_notes WHERE id=?').get(id);return r?note(r):null;}
  removeNote(id:string){return Number(this.db.prepare('DELETE FROM project_notes WHERE id=?').run(id).changes)===1;}
@@ -111,9 +111,14 @@ export class ProjectStore {
   return (kind?this.db.prepare('SELECT * FROM project_notes WHERE project_id=? AND kind=? ORDER BY created_at DESC,id LIMIT ?').all(projectId,kind,limit)
    :this.db.prepare('SELECT * FROM project_notes WHERE project_id=? ORDER BY created_at DESC,id LIMIT ?').all(projectId,limit)).map(note);
  }
+ /** Filter before applying the display limit so older open work cannot be hidden by finished items. */
+ openNotes(projectId:string,kind?:'task'|'blocker',limit=MAX_NOTES):ProjectNote[]{
+  return (kind?this.db.prepare('SELECT * FROM project_notes WHERE project_id=? AND kind=? AND open=1 ORDER BY created_at DESC,id LIMIT ?').all(projectId,kind,limit)
+   :this.db.prepare('SELECT * FROM project_notes WHERE project_id=? AND open=1 ORDER BY created_at DESC,id LIMIT ?').all(projectId,limit)).map(note);
+ }
  /** The open task or blocker best matching spoken words ("the upload"), or the newest for "that"/"last". */
  findOpen(projectId:string,which:string):ProjectNote|null{
-  const open=this.notes(projectId,undefined,200).filter(n=>n.open);if(!open.length)return null;
+  const open=this.openNotes(projectId);if(!open.length)return null;
   const w=which.trim().toLowerCase();if(!w||['that','it','last','the last one'].includes(w))return open[0];
   const want=words(w);let best:ProjectNote|null=null,score=0;
   for(const n of open){const s=words(n.text).filter(x=>want.includes(x)).length;if(s>score){score=s;best=n;}}
@@ -124,7 +129,7 @@ export class ProjectStore {
  whereWasI(projectId?:string|null):string{
   const p=projectId?this.get(projectId):this.active()??this.all().find(x=>x.status!=='DONE')??null;
   if(!p)return 'No projects are stored yet.';
-  const now=this.now(),all=this.notes(p.id,undefined,200);
+  const now=this.now(),all=this.notes(p.id,undefined,MAX_NOTES);
   const open=(k:NoteKind)=>all.filter(n=>n.kind===k&&n.open);
   const lines=[`Project: ${p.name}${p.status!=='ACTIVE'?` (${p.status.toLowerCase()})`:''}, last worked on ${ago(p.lastActiveAt,now)}.`];
   if(p.description)lines.push(`About: ${p.description}`);
@@ -147,7 +152,7 @@ export class ProjectStore {
    openBlockers:Number(this.db.prepare("SELECT COUNT(*) AS n FROM project_notes WHERE project_id=? AND kind='blocker' AND open=1").get(p.id)?.n??0)}));
   const a=activeId?this.get(activeId):null;
   return {activeId,projects,active:a?{project:a,
-   tasks:this.notes(a.id,'task',40).filter(n=>n.open),blockers:this.notes(a.id,'blocker',20).filter(n=>n.open),
+   tasks:this.openNotes(a.id,'task',40),blockers:this.openNotes(a.id,'blocker',20),
    decisions:this.notes(a.id,'decision',10),notes:this.notes(a.id,'note',10)}:null};
  }
  /** One line for the model's instructions so notes go to the right project. */

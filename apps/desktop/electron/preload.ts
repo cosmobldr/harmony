@@ -18,6 +18,7 @@ const bridge: HarmonyBridge = {
   localClear:()=>ipcRenderer.invoke('harmony:local-clear'),
   conversationStart:(handsFree=false)=>ipcRenderer.invoke('harmony:conversation-start',handsFree===true),
   conversationStop:()=>ipcRenderer.invoke('harmony:conversation-stop'),
+  conversationInterrupt:()=>ipcRenderer.invoke('harmony:conversation-interrupt'),
   reminderCancel:id=>ipcRenderer.invoke('harmony:reminder-cancel',id),
   reminderDismiss:id=>ipcRenderer.invoke('harmony:reminder-dismiss',id),
   openSource:url=>ipcRenderer.invoke('harmony:open-source',url),

@@ -23,6 +23,8 @@ import {MissionStore} from './missions.ts';
 import {SkillRegistry} from './skills.ts';
 import {Personality,EasterEggs} from './personality.ts';
 import {Desktop,DesktopError,findApp,findWindow,websiteUrl,screenReport,MEDIA_KEYS,type MediaKey} from './desktop.ts';
+import {youtubeIntent,youtubeVideoUrl,matchingYoutubeVideo,youtubeSearchUrl} from './youtube.ts';
+import {redact} from './redact.ts';
 import {randomUUID} from 'node:crypto';
 import {AsyncLocalStorage} from 'node:async_hooks';
 import type {Channel,Verdict} from './guardian.ts';
@@ -169,8 +171,8 @@ export const modeModelTool:ModelTool={name:'set_mode',description:'Change HARMON
 export const desktopModelTools={
  look:{name:'look_at_screen',description:'Look at the app window on the person\'s screen and read it. Only when they ask you to look at, read or check their screen or "this".',
   parameters:{type:'object',properties:{question:{type:'string',description:'What they want to know about the screen, in a few words.'}},required:['question']}},
- control:{name:'control_computer',description:'Open an app or website, switch to an open window, or control music and volume on this computer.',
-  parameters:{type:'object',properties:{action:{type:'string',description:'"open_app", "open_website", "switch_to", "play_pause", "next_track", "previous_track", "volume_up", "volume_down" or "mute".'},
+ control:{name:'control_computer',description:'Open an app or website, find a YouTube video, switch to an open window, or control music and volume on this computer.',
+  parameters:{type:'object',properties:{action:{type:'string',description:'"open_app", "open_website", "youtube", "switch_to", "play_pause", "next_track", "previous_track", "volume_up", "volume_down" or "mute".'},
    target:{type:'string',description:'The app, website, search or window name; for volume a number of percent like "10"; otherwise "".'}},required:['action','target']}},
 } as const satisfies Record<string,ModelTool>;
 /** God's Eye View: a live 3D globe of public world data in its own window. HARMONY picks the data source itself. */
@@ -531,6 +533,11 @@ export class AssistantActions {
   ];
   // "Spiral Time" and "save X for Spiral Time" (the topic is captured, so it can't be a fixed rule).
   const said=text.trim().replace(/^(hey|ok|okay)\s+/i,'').replace(/^harmony[,.!]?\s*/i,'').replace(/[.!?]+$/,'').trim();
+  const youtube=youtubeIntent(text);
+  if(youtube&&this.tools.some(tool=>tool.name==='control_computer')){
+   const target=youtube.replace(/[<>\r\n]/g,'');
+   return `<tool_call>\n<function=control_computer>\n<parameter=action>\nyoutube\n</parameter>\n<parameter=target>\n${target}\n</parameter>\n</function>\n</tool_call>`;
+  }
   const later=said.match(/^(?:save|add|put|queue) (.{3,200}?) (?:for|to|on) (?:spiral|sprial) time$/i)??said.match(/^(?:for|add to|save for) (?:spiral|sprial) time[,:]? (.{3,200})$/i);
   // Step 27: taught skills. Teaching and forgetting capture words; a taught phrase runs its routine (approved ones only).
   if(this.more.routines&&this.tools.some(tool=>tool.name==='skills')){
@@ -1068,6 +1075,18 @@ export class AssistantActions {
    const url=websiteUrl(target);if(!url)throw new ReminderInputError('Which website should I open?');
    await this.#dispatch('computer.open_url',{url},signal);
    return done(url.includes('google.com/search')?`Searching the web for ${target.slice(0,80)}.`:`Opening ${new URL(url).hostname.replace(/^www\./,'')}.`,{url});
+  }
+  if(action==='youtube'){
+   const q=target.trim();if(q.length<2||q.length>160)throw new ReminderInputError('Which video or song should I find on YouTube?');
+   if(redact(q)!==q)throw new ReminderInputError('Please leave private credentials out of the YouTube request.');
+   let url=youtubeVideoUrl(q);
+   if(!url&&this.web){
+    try{const r=await this.#dispatch<WebResult>('web.search',{query:(q+' YouTube').slice(0,200)},signal);url=matchingYoutubeVideo(q,r.sources);}
+    catch(error){signal.throwIfAborted();if(!(error instanceof Error)||error.message!=='Tool execution did not complete with verified success')throw error;}
+   }
+   const found=!!url;url=url??youtubeSearchUrl(q);
+   await this.#dispatch('computer.open_url',{url},signal);
+   return done(found?'Opening the best YouTube match I found.':'I could not identify a matching video, so I opened the YouTube search results.',{url,matched:found});
   }
   if(action==='switch_to'){
    const w=findWindow(await d.windows(),target);
