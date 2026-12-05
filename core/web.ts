@@ -54,8 +54,9 @@ const WMO:Record<number,string>={0:'clear',1:'mostly clear',2:'partly cloudy',3:
  77:'snow grains',80:'light showers',81:'showers',82:'heavy showers',85:'snow showers',86:'heavy snow showers',95:'thunderstorms',96:'thunderstorms with hail',99:'severe thunderstorms with hail'};
 
 export class WebLookup {
- private fetcher:Fetch;private now:()=>Date;#cache=new Map<string,{at:number;value:WebResult}>();
- constructor(fetcher:Fetch=fetch,now:()=>Date=()=>new Date(),private pageReader=readPublicPage){this.fetcher=fetcher;this.now=now;}
+ private fetcher:Fetch;private now:()=>Date;private pageReader:typeof readPublicPage;#cache=new Map<string,{at:number;value:WebResult}>();
+ // No constructor parameter properties: scripts/brain-check.ts loads this file with Node's type stripping, which can't run them.
+ constructor(fetcher:Fetch=fetch,now:()=>Date=()=>new Date(),pageReader:typeof readPublicPage=readPublicPage){this.fetcher=fetcher;this.now=now;this.pageReader=pageReader;}
 
  async #get(url:string,signal:AbortSignal,ua=UA_BROWSER,accept='text/html,application/json,application/xml',redirect:RequestRedirect='follow'):Promise<string>{
   const timeout=AbortSignal.timeout(TIMEOUT_MS),both=AbortSignal.any([signal,timeout]);

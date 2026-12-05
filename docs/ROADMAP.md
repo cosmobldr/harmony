@@ -48,6 +48,14 @@ If not met, the fix is distribution, not pricing. These thresholds are first gue
       re-checking every hop and never dropping from https to http; "wait" does not interrupt when the word before it
       makes it part of a sentence ("can't", "to", "the"…), but any other word before it is allowed because that can be
       her own voice echoing back. Internal research notes (Brahma audit, open-source research, 100 ideas) stay private.
+- [x] December catch-up (2026-12-04, Claude): price list re-reviewed against the official pages (valid to
+      2027-01-04); llama.cpp b12977; God's Eye View `88c2f26`; brain-check crash fixed. Decisions: each engine build
+      installs to its own folder and `installed.json` picks one, so rollback is one edit; `LLAMA_ARG_*` variables are
+      stripped before starting the engine because that build can switch on built-in shell/file tools from the
+      environment; the October God's Eye freeze patches and Spatial Memory were retired rather than re-ported because
+      upstream rewrote that code (measure before re-patching if lag returns); new voices and two-way MCP were deferred
+      so Alec's testing week runs on a stable build. MiniCPM5-2B was tried as a smaller brain and did not call tools
+      with HARMONY's Qwen-format prompt; Qwen3.5 4B stays.
 
 Madison still appears in docs and UI copy as an *example* ("Harmony, watch Madison") and `core/metro.ts` is a real
 Madison Metro integration. Those are fine — they are not silent defaults. Leave them.

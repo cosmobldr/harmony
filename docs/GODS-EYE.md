@@ -97,17 +97,16 @@ God's Eye View has about 3,300 forks. The best ideas from them for HARMONY, all 
 
 - **Up to date:** God's Eye View moved to its October 26 version (204 fixes since the last pin, including paused polling
   in hidden windows and freeing turned-off layers).
-- **Lite mode** (on by default, switch in the God's Eye panel): lower resolution, 30 fps, no atmosphere, no Google 3D
-  tiles, no blur, and lighter flights (fewer updates, no fleet 3D models, planes behind the Earth skipped). Made for
-  this PC's GTX 1650 running beside HARMONY.
-- **Faster layers:** measured on this PC, turning on cameras froze the globe for 12.7 s (panels re-laid out every
-  frame), submarine cables for 4.6 s and data centers for 7 s (markers re-measured against the terrain). Those causes
-  are fixed (the last two in Lite mode).
-- **Pins stay on their side of the Earth** (they used to show through the globe).
-- **More cameras:** about 3,700 more public traffic cameras with open licences: Illinois (Chicago), Spain, Iceland,
-  Stockholm, Gothenburg and Lyon ("show me cameras in Chicago").
-- **Spatial Memory:** your own tracks, geotagged photos and 3D scans on the globe, with playback (the button in the
-  layer panel).
+- **Lite mode** (on by default, switch in the God's Eye panel): 0.75 resolution, no anti-aliasing, 30 fps (unless you
+  set the Frame rate in God's Eye's Display panel), no atmosphere, no Google 3D tiles, no blur. Made for this PC's GTX
+  1650 running beside HARMONY.
+- **More cameras:** extra public traffic cameras with open licences for Illinois (Chicago), Spain, Stockholm,
+  Gothenburg and Lyon ("show me cameras in Chicago"). Iceland now comes with God's Eye View itself.
+- **December 2026 update (God's Eye View 88c2f26):** live trains, buses in 32 more cities, air quality (US AQI),
+  wildlife sightings, the ISS in 3D with NASA live video, riding along with a satellite, Street View ("show me X on
+  Street View"), following ships, weather on the globe, a Frame rate setting, and many speed fixes. The October
+  freeze fixes and the through-the-globe pin fix are now upstream's own; Spatial Memory was retired (God's Eye View
+  imports your own GeoJSON and tracks under Data).
 - **Ambient mode:** "Harmony, ambient mode" (or "living globe", "spin the globe") puts the globe full screen on the
   second monitor, turning slowly with the HUD hidden. "Stop ambient mode", Esc, or the panel button ends it.
 - **Replay:** "replay today's earthquakes", "replay the disasters": HARMONY tours the events in time order, pinning each

@@ -1,8 +1,12 @@
 import type {ReasoningTier} from './router.ts';
-/** Reviewed official text pricing. Documentation is not evidence of account access or health. */
-export const catalogueVersion='openai-text-standard-2026-10-14';
-export const catalogueReviewedAt=Date.parse('2026-10-14T00:00:00Z');
-export const catalogueExpiresAt=Date.parse('2026-10-21T00:00:00Z');
+/** Reviewed official text pricing. Documentation is not evidence of account access or health.
+ * Re-checked 2026-12-04 against developers.openai.com/api/docs/pricing and each model's page: all three models are
+ * still listed with no retirement notice and unchanged standard prices (cache-write input rate, output rate, and the
+ * >272K rule of 2x input and 1.5x output). Newer gpt-6.2-sol / gpt-6.2-astra exist but are not adopted here.
+ * The review lasts 30 days; after that estimates fail closed until someone checks the official pages again. */
+export const catalogueVersion='openai-text-standard-2026-12-04';
+export const catalogueReviewedAt=Date.parse('2026-12-04T00:00:00Z');
+export const catalogueExpiresAt=Date.parse('2027-01-04T00:00:00Z');
 const entry=(id:string,tier:ReasoningTier,inputMicrosPerThousand:number,outputMicrosPerThousand:number)=>Object.freeze({
  id,tier,contextTokens:1050000,maxOutputTokens:128000,
  // Input uses the higher cache-write rate, with no assumed cache discount.

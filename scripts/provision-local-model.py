@@ -10,17 +10,17 @@ import argparse, hashlib, http.client, json, os, shutil, sys, time, urllib.error
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1] / '.runtime' / 'local-model'
-BUILD = 'b11715'  # llama.cpp release, 2026-10-17. Hashes are GitHub's published asset digests.
+BUILD = 'b12977'  # llama.cpp release, 2026-12-04: the same commit as the v1.1.1 stable release. Hashes are GitHub's published asset digests.
 RELEASE = f'https://github.com/ggml-org/llama.cpp/releases/download/{BUILD}/'
 ENGINES = {
     # GTX 1650 (Turing, sm_75) is supported by the CUDA 12.4 build; needs a reasonably recent NVIDIA driver.
     'cuda': ('cuda-12.4', [
-        (f'llama-{BUILD}-bin-win-cuda-12.4-x64.zip', 267472336, 'c96ae547b46096e810b19cd81139a63cf6536db2e55415d1794b019a5b68a4a0'),
+        (f'llama-{BUILD}-bin-win-cuda-12.4-x64.zip', 375547503, '0a95aeee1a1289fb88b982f40885d9a404a5d924d127c8f8b75e6242a24a9591'),
         ('cudart-llama-bin-win-cuda-12.4-x64.zip', 391443627, '8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6'),
     ]),
     # Smaller download, works on most GPU drivers; usually somewhat slower than CUDA on NVIDIA cards.
-    'vulkan': ('vulkan', [(f'llama-{BUILD}-bin-win-vulkan-x64.zip', 32307196, '940f0e8a9eef6cd8911779ccb78d7c69c48c77dfa88fabd528f97e19a918ae43')]),
-    'cpu': ('cpu', [(f'llama-{BUILD}-bin-win-cpu-x64.zip', 19662498, 'd50ea1fc9283c3dc9d9aba160b88f722628d42eede09556447663e8833a43327')]),
+    'vulkan': ('vulkan', [(f'llama-{BUILD}-bin-win-vulkan-x64.zip', 38599391, '7eb25d19b6279242eadcd6bca45a1ffb2660b7de7fe074014ae6e2dc739c511f')]),
+    'cpu': ('cpu', [(f'llama-{BUILD}-bin-win-cpu-x64.zip', 25598865, '1c61e1b217253870cd32b1f8b066c8d9873776b30a3f26720f33468361dd78f8')]),
 }
 MODEL_REPO = 'unsloth/Qwen3.5-4B-GGUF'
 MODEL_REV = 'e87f176479d0855a907a41277aca2f8ee7a09523'

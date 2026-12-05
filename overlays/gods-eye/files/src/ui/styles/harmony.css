@@ -1,3 +1,2 @@
-/* HARMONY's additions (overlays/gods-eye): Spatial Memory and Lite mode. One import keeps style.css a short shim. */
-@import './spatial-memory.css';
+/* HARMONY's addition (overlays/gods-eye): Lite mode. One import keeps style.css a short shim. */
 @import './harmony-lite.css';

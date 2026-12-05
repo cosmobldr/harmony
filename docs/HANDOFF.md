@@ -16,6 +16,35 @@ Newest entry at the top. Every agent writes one before stopping (see `AGENTS.md`
 
 ---
 
+## 2026-12-04 · Claude → next agent (December catch-up)
+
+**Done:** Price list re-reviewed against developers.openai.com (all three models unchanged; valid to 2027-01-04,
+`packages/reasoning/catalogue.ts`). Local engine moved to llama.cpp b12977 / v1.1.1 (`scripts/provision-local-model.py`,
+new sizes and SHA-256s; each build installs to `engine-<build>-<variant>`). `core/local-model.ts` strips `LLAMA_ARG_*`
+from the engine's environment (`engineEnv`, tested). God's Eye View pinned to `88c2f26` (`docs/GODS-EYE-VIEW.json`); the
+overlay was rebuilt to 10 files — retired the October freeze patches, Spatial Memory, flight/cable/annotation patches and
+the Iceland camera pack (upstream has its own); Lite mode re-done in `src/render/cesium/applicationViewer.js` and
+`mapEngine.js`. `core/web.ts` no longer uses a constructor parameter property (Node strip-types crashed the brain check);
+`tests/strip-types.test.ts` guards it. `scripts/brain-check.ts` takes `HARMONY_BRAIN_GGUF` to try another model.
+`scripts/make-public-copy.mjs` now excludes `ROADMAP-PRIVATE` instead of the public roadmap.
+**Verified:** Linux: `npm run typecheck`, `npm test` (706 passed, 7 skipped, 113 files), `npm run build`. On Alec's PC
+(GTX 1650): brain check with the new engine 52/52, warm median 1455 ms (was 1569 on b11715), load 2.6 s; God's Eye
+`88c2f26` installs and starts in ~7 s with 30 tools, 13/15 feeds (aurora and river need a place). MiniCPM5-2B Q4_K_M
+scored 10/52 — it never called a tool with HARMONY's Qwen-format prompt (results in `.runtime` on the PC).
+**NOT verified:** HARMONY's desktop app has not been launched since the rebuild; Lite mode and the God's Eye panel inside
+HARMONY were not looked at; voice was not exercised. The upstream God's Eye test suite had environmental failures
+(no `origin/main`, Node 22 vs 24, no network) unrelated to the overlay.
+**Half-done:** Nothing in code.
+**Broken / risky:** The first start of a new engine build compiles GPU code and can exceed the 180 s warm-up once; the
+second start is normal. If God's Eye lags again on the PC, measure before re-adding any freeze patch.
+**Decisions:** See the December item in ROADMAP Phase 0. New TTS voices and two-way MCP deferred during Alec's testing week.
+**Questions for Alec:** Keep the old `engine-b11715-cuda-12.4` and `gods-eye-view` folders for rollback, or delete them
+after a week of testing?
+**Next step:** Launch HARMONY on the PC, open God's Eye from it, and confirm Lite mode and the voice loop; set the home
+town in Settings.
+
+---
+
 ## 2026-11-01 · Claude → next agent (history rewritten — re-clone)
 
 **Done:** At Alec's request, rewrote `main`'s history so every commit's author and committer is

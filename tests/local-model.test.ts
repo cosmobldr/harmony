@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import type {ChildProcess} from 'node:child_process';
 import {LocalChatClient,localInstructions,type LocalEndpoint} from '../packages/reasoning/local-chat.ts';
-import {LocalModelServer,readLocalInstall,type LocalModelInstall} from '../core/local-model.ts';
+import {engineEnv,LocalModelServer,readLocalInstall,type LocalModelInstall} from '../core/local-model.ts';
 import {LocalReasoningController,type LocalChat} from '../core/local-reasoning.ts';
 
 const endpoint:LocalEndpoint={port:43123,key:'a'.repeat(64),model:'qwen3.5-4b'};
@@ -200,4 +200,9 @@ test('typed requests can set reminders through HARMONY, with markup hidden and a
   const plain=new LocalReasoningController(supervisor().server,()=>{},chat,64);plain.ask('hi');await new Promise(r=>setTimeout(r,400));
   expect(request.tools).toBeUndefined();expect(store.pending()).toHaveLength(1);await plain.stop();
  }finally{db.close();}
+});
+
+test('the engine never inherits llama.cpp settings from the PC, such as LLAMA_ARG_TOOLS',()=>{
+ const env=engineEnv({PATH:'C:\\Windows',LLAMA_ARG_TOOLS:'all',llama_arg_mcp_servers_config:'x.json',CUDA_VISIBLE_DEVICES:'0'});
+ expect(env).toEqual({PATH:'C:\\Windows',CUDA_VISIBLE_DEVICES:'0'});
 });

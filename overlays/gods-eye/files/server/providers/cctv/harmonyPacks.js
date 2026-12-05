@@ -67,28 +67,6 @@ export const HARMONY_CAMERA_PACKS = Object.freeze([
     maxSources: 250,
   },
   {
-    id: 'is-vegagerdin',
-    name: 'Iceland',
-    provider: 'Vegagerðin (Icelandic Road and Coastal Administration)',
-    license:
-      'IRCA web-services terms (modelled on the UK Open Government Licence). Credit: Icelandic Road and Coastal Administration.',
-    catalogUrl: 'https://gagnaveita.vegagerdin.is/api/vefmyndavelar2014_1',
-    arrayPath: '',
-    fields: {
-      id: 'Maelist_nr',
-      name: 'Myndavel',
-      lat: 'Breidd',
-      lon: 'Lengd',
-      imageUrl: 'Slod',
-    },
-    imagePrefix: 'https://www.vegagerdin.is/vgdata/vefmyndavelar/',
-    anchors: [
-      { lat: 64.15, lon: -21.94, city: 'Reykjavik' },
-      { lat: 65.68, lon: -18.09, city: 'Akureyri' },
-    ],
-    maxSources: 150,
-  },
-  {
     id: 'se-stockholm',
     name: 'Stockholm',
     provider: 'Trafik Stockholm / Trafikverket',

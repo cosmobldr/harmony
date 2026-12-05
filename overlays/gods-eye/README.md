@@ -11,14 +11,15 @@ their changes are used here under that licence with thanks:
 
 | What | Files | From |
 |---|---|---|
-| Lite mode: lower resolution, no MSAA, 30 fps, no atmosphere, coarser imagery, no Google 3D tiles, no blur (`?lite=1`) | `src/harmonyLite.js`, `src/app/viewer.js`, `src/app/scene.js`, `src/ui/styles/harmony-lite.css` | Ideas from [kuxala/gods-eye-view](https://github.com/kuxala/gods-eye-view)'s "potato-grade Low tier", "Google 3D tiles are opt-in" and "drop backdrop blur" (September 2026); written for the current God's Eye View |
-| Lighter flights in Lite mode: fewer fleet updates, no fleet 3D models, planes behind the Earth skipped first | `src/layers/flights/rendering.js`, `src/layers/flights/state.js` | Measured on Alec's PC; the same calls as kuxala's Low tier and [uhrichsam4/gods-eye-view](https://github.com/uhrichsam4/gods-eye-view)'s "draw only what the camera can see" |
-| Pins no longer show through the globe | `src/annotations/worldAnnotationRenderer.js` | [anhaoXie/gods-eye-view](https://github.com/anhaoXie/gods-eye-view)'s hazard-marker occlusion fix (October 14, 2026) |
-| Spatial Memory: your own tracks, geotagged photos and 3D scans, with playback | `src/ui/spatialMemory.js`, `src/ui/spatialMemoryModel.js`, `src/ui/styles/spatial-memory.css`, `public/spatial-memory-example.json`, `src/app/tools.js`, `src/ui/templates/layer-panels.html` | [JEROME-PRAKASH-L/gods-eye-view](https://github.com/JEROME-PRAKASH-L/gods-eye-view) (October 25, 2026), without its Flight 7598 tab (it loads an outside site) |
-| Panels no longer re-lay-out every frame while a camera list fills in (7.5 s of a 12.7 s freeze when the camera layer turned on) | `src/ui/panelLayoutController.js` | HARMONY, measured on Alec's PC |
-| Lite mode: cable landing points not re-clamped to the terrain on every tile load (3.6 s of a 4.6 s freeze); data-center markers placed by a terrain lookup instead of a GPU pick (2.5 s) | `src/layers/submarineCables/ingestion.js`, `src/data/localGeojsonCore.js` | kuxala's "stop clamping billboards to ground" (MIT), measured on Alec's PC |
-| More traffic cameras: Illinois (Chicago), Spain, Iceland, Stockholm, Gothenburg, Lyon (about 3,700, open licences, credited in the data-attribution panel) | `server/providers/cctv/harmonyPacks.js` (+ test), `server/providers/cctv/catalog.js`, `src/data/dataCredits.js` | Catalog list from [uhrichsam4/gods-eye-view](https://github.com/uhrichsam4/gods-eye-view)'s world camera catalogs (MIT, August 31, 2026), written as a God's Eye View camera pack |
+| Lite mode: 0.75 resolution, no MSAA, 30 fps unless the Display panel's Frame rate is set, no atmosphere, coarser imagery, no Google 3D tiles, no blur (`?lite=1`) | `src/harmonyLite.js`, `src/render/cesium/applicationViewer.js`, `src/render/cesium/mapEngine.js`, `src/ui/styles/harmony-lite.css` | Ideas from [kuxala/gods-eye-view](https://github.com/kuxala/gods-eye-view)'s "potato-grade Low tier", "Google 3D tiles are opt-in" and "drop backdrop blur" (September 2026); rewritten for the December 2026 God's Eye View |
+| More traffic cameras: Illinois (Chicago), Spain, Stockholm, Gothenburg, Lyon (open licences, credited in the data-attribution panel) | `server/providers/cctv/harmonyPacks.js` (+ test), `server/providers/cctv/catalog.js`, `src/data/dataCredits.js` | Catalog list from [uhrichsam4/gods-eye-view](https://github.com/uhrichsam4/gods-eye-view)'s world camera catalogs (MIT, August 31, 2026), written as a God's Eye View camera pack. Iceland was dropped in December: God's Eye View now has it |
 | One stylesheet entry for the above | `style.css`, `src/ui/styles/harmony.css` | HARMONY |
+
+December 4, 2026 (God's Eye View 88c2f26): the pin no longer shows through the globe upstream, the panels, cable and
+data-center code that froze on Alec's PC was rewritten upstream, and the lighter-flights tweaks are covered by its own
+altitude-adaptive thinning, so those patches were retired. Spatial Memory (JEROME-PRAKASH-L's, from the October
+overlay) was retired too: its panel lived in a page God's Eye View replaced, and God's Eye View now imports GeoJSON and
+tracks itself (Data ▸ Import, Data ▸ Library). If a freeze comes back on the PC, measure it before patching again.
 
 HARMONY-side features that use God's Eye View's own actions and endpoints (no overlay needed): spoken GPS-interference answers from its GNSS-integrity endpoint, ambient "living globe" mode (its
 `rotate_globe` camera motion), replay tours (inspired by kuxala's event date scrubber), and severity and time filters

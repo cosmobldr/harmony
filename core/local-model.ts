@@ -18,7 +18,13 @@ export interface LocalModelInstall {serverPath:string;modelPath:string;modelId:s
  /** llama.cpp build number (b11715 → 11715), for flags only newer builds understand. */
  build?:number;}
 export interface LocalModelOptions {gpuLayers:number|'auto';contextTokens:number;startTimeoutMs:number;stopTimeoutMs:number;idleMs:number;}
-type Spawner=(command:string,args:readonly string[],options:{stdio:['ignore','ignore','ignore'];windowsHide:true;cwd:string})=>ChildProcess;
+type Spawner=(command:string,args:readonly string[],options:{stdio:['ignore','ignore','ignore'];windowsHide:true;cwd:string;env:NodeJS.ProcessEnv})=>ChildProcess;
+/** The engine's environment: the PC's own, minus llama.cpp's LLAMA_ARG_* settings. Those can switch on extra server
+ * features without a flag (LLAMA_ARG_TOOLS enables built-in file and shell tools since v1.0), so only the flags
+ * HARMONY passes count. */
+export function engineEnv(env:NodeJS.ProcessEnv=process.env):NodeJS.ProcessEnv{
+ return Object.fromEntries(Object.entries(env).filter(([k])=>!/^LLAMA_ARG_/i.test(k)));
+}
 
 const inside=(base:string,path:string)=>{const r=relative(base,path);return !!r&&!r.startsWith('..')&&!isAbsolute(r);};
 const safeRelative=(value:unknown)=>typeof value==='string'&&value.length>0&&value.length<=200&&!isAbsolute(value)&&!normalize(value).split(/[\\/]/).includes('..');
@@ -100,7 +106,7 @@ export class LocalModelServer {
   const o=this.options;
   const args=['-m',install.modelPath,'--host','127.0.0.1','--port',String(port),'--api-key',key,
    ...(o.gpuLayers==='auto'?[]:['-ngl',String(o.gpuLayers)]),
-   // Launch speed (October 26; only builds known to have these flags, b11715 is installed): with the layer count set,
+   // Launch speed (October 26; only builds known to have these flags, b11715 and b12977 checked): with the layer count set,
    // the memory "fit" pass only gives up again (1.3 s per start on Alec's PC), so skip it; and read the model in with
    // plain reads instead of memory-mapping it (2.9 s vs 3.8 s to ready, measured with .runtime/brain-probe.py).
    ...((install.build??0)>=11000?[...(o.gpuLayers==='auto'?[]:['-fit','off']),'--load-mode','none']:[]),'-c',String(o.contextTokens),'-np','1','--jinja','--no-webui',
@@ -108,7 +114,7 @@ export class LocalModelServer {
    '--reasoning-budget','0',
    // Engine diagnostics (GPU detection, offload, speed) for troubleshooting. Overwritten each launch; prompts are not logged at default verbosity.
    '--log-file',join(install.serverPath,'..','..','server.log')];
-  const child=this.spawn(install.serverPath,args,{stdio:['ignore','ignore','ignore'],windowsHide:true,cwd:join(install.serverPath,'..')});
+  const child=this.spawn(install.serverPath,args,{stdio:['ignore','ignore','ignore'],windowsHide:true,cwd:join(install.serverPath,'..'),env:engineEnv()});
   this.#child=child;this.#set('STARTING');
   let exited=false;
   this.#exited=new Promise<void>(done=>{child.once('exit',()=>{exited=true;done();});child.once('error',()=>{exited=true;done();});});
