@@ -51,3 +51,11 @@ test('existing diagnostic database migrates without losing history and action re
   db=openDatabase(path);try{journal=new ActionJournal(db);expect(journal.recoverInterrupted()).toBe(1);expect(journal.get(id)?.state).toBe('INTERRUPTED');expect(journal.events(id)).toHaveLength(3);}finally{db.close();}
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
+
+test('recent lists the newer of two same-moment actions first',()=>{
+ const db=openDatabase(':memory:');try{
+  const fixed=new Date('2026-12-05T00:00:00Z'),j=new ActionJournal(db,()=>fixed);
+  for(let i=0;i<20;i++){const a=j.prepare(plan),b=j.prepare({...plan,toolId:'later.tool'});
+   expect(j.recent(2).map((r:any)=>r.id)).toEqual([b,a]);db.exec('DELETE FROM action_events');db.exec('DELETE FROM actions');}
+ }finally{db.close();}
+});

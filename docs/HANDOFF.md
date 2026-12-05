@@ -16,16 +16,18 @@ Newest entry at the top. Every agent writes one before stopping (see `AGENTS.md`
 
 ---
 
-## 2026-12-05 · Claude → next agent (brain check timer case)
+## 2026-12-05 · Claude → next agent (brain check timer case, journal order)
 
-**Done:** `evals/brain-cases.ts` gained an optional `check` per case; the 90-second timer case now checks the total
+**Done:** `core/action-journal.ts` `recent()` breaks `updated_at` ties by `rowid DESC` (insertion order) instead of the random
+UUID `id`; that tie made `tests/missions.test.ts` fail about 1 run in 6 (it failed CI on `acb4ce0` and earlier on
+`e45c88d`). New test in `tests/action-journal.test.ts` fails without the fix. Also: `evals/brain-cases.ts` gained an optional `check` per case; the 90-second timer case now checks the total
 (minutes × 60 + seconds = 90) instead of requiring `seconds`. `scripts/brain-check.ts` runs it.
 **Verified:** Alec's own run of `Update HARMONY.cmd` on the PC (Dec 4, 7:52 pm) passed every step: npm, build, brain
 setup, God's Eye setup and its 6/6 check. Qwen scored 50/52 there; one "miss" was `set_timer {minutes:"1.5"}`, which
 HARMONY turns into exactly 90 s (now passes). The other: "Email Jordan that the boiler is fixed" opened gmail.com via
 `control_computer` instead of answering or checking mail — harmless (nothing is sent) and it passed on the run before,
-so it is run-to-run variance; the case was left strict. `check` tested on 1.5 min, 90 s, 1 min 30 s and 90 min;
-`npm run typecheck` passed.
+so it is run-to-run variance; the case was left strict. `check` tested on 1.5 min, 90 s, 1 min 30 s and 90 min.
+`tests/missions.test.ts` 15/15 runs after the journal fix; full `npm test` 707 passed, 7 skipped; typecheck passed.
 **Half-done / Broken:** None.
 **Decisions:** Don't loosen the email case: opening a site unasked is a side effect worth keeping visible.
 **Questions for Alec:** None.

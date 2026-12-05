@@ -51,5 +51,5 @@ export class ActionJournal {
  }
  get(actionId:string){if(!id(actionId))throw new Error('Invalid action id');return this.db.prepare('SELECT * FROM actions WHERE id=?').get(actionId)??null;}
  events(actionId:string){if(!id(actionId))throw new Error('Invalid action id');return this.db.prepare('SELECT revision,time,state FROM action_events WHERE action_id=? ORDER BY revision').all(actionId);}
- recent(limit=20){if(!Number.isSafeInteger(limit)||limit<1||limit>100)throw new Error('Invalid journal limit');return this.db.prepare('SELECT * FROM actions ORDER BY updated_at DESC,id DESC LIMIT ?').all(limit);}
+ recent(limit=20){if(!Number.isSafeInteger(limit)||limit<1||limit>100)throw new Error('Invalid journal limit');return this.db.prepare('SELECT * FROM actions ORDER BY updated_at DESC,rowid DESC LIMIT ?').all(limit);}
 }
