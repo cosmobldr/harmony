@@ -2,7 +2,9 @@
  * that count as right (empty = should just talk, no function) and, optionally, patterns the arguments must match.
  * Requests that a fixed shortcut answers without the brain ("status", "where was I", bus times...) are left out:
  * those never reach the model. Run with scripts/brain-check.ts on the PC. */
-export interface BrainCase {say:string;tools:readonly string[];args?:Record<string,RegExp>;note?:string;}
+export interface BrainCase {say:string;tools:readonly string[];args?:Record<string,RegExp>;
+ /** Whole-call check for answers that can be right in more than one shape; returns why it is wrong, or nothing. */
+ check?:(args:Record<string,string>)=>string|undefined;note?:string;}
 
 export const CONTEXT='Things the person asked you to remember: Alex lives in Chicago, Illinois. Alex does apartment maintenance for Acme Property Management. Their boss is Jordan.';
 
@@ -11,7 +13,7 @@ export const CASES:readonly BrainCase[]=[
  {say:'Remind me to call Jordan at 4 pm',tools:['set_reminder'],args:{text:/jordan/i,time:/4|16/}},
  {say:'Remind me in 20 minutes to check the dryer',tools:['set_reminder'],args:{text:/dryer/i,minutes:/^20$/}},
  {say:'Set a timer for 10 minutes',tools:['set_timer'],args:{minutes:/^10$/}},
- {say:'Set a 90 second timer for the eggs',tools:['set_timer'],args:{seconds:/^90$|^30$/}},
+ {say:'Set a 90 second timer for the eggs',tools:['set_timer'],check:a=>{const s=Number(a.minutes||0)*60+Number(a.seconds||0);return s===90?undefined:`timer totals ${s} s, not 90`;}},
  {say:'What reminders do I have?',tools:['list_reminders']},
  {say:'Cancel the dryer reminder',tools:['cancel_reminder'],args:{which:/dryer/i}},
  {say:'Remind me tomorrow at 8 to order the faucet cartridge',tools:['set_reminder'],args:{text:/cartridge|faucet/i}},

@@ -43,6 +43,7 @@ try{
    if(!hit)why=`called ${names.join(', ')} (wanted ${want.join(' or ')})`;
    else{
     for(const [k,re] of Object.entries(c.args??{})){const v=hit.arguments[k]??'';if(!re.test(v)){ok=false;why=`${k}="${v.slice(0,60)}" doesn't match ${re}`;break;}}
+    if(ok&&c.check){const bad=c.check(hit.arguments);if(bad){ok=false;why=bad;}}
     if(ok&&got.length>1&&!c.say.match(/\band\b/)){ok=false;why=`extra calls: ${names.join(', ')}`;}
    }
   }

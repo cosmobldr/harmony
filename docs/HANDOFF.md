@@ -16,6 +16,23 @@ Newest entry at the top. Every agent writes one before stopping (see `AGENTS.md`
 
 ---
 
+## 2026-12-05 · Claude → next agent (brain check timer case)
+
+**Done:** `evals/brain-cases.ts` gained an optional `check` per case; the 90-second timer case now checks the total
+(minutes × 60 + seconds = 90) instead of requiring `seconds`. `scripts/brain-check.ts` runs it.
+**Verified:** Alec's own run of `Update HARMONY.cmd` on the PC (Dec 4, 7:52 pm) passed every step: npm, build, brain
+setup, God's Eye setup and its 6/6 check. Qwen scored 50/52 there; one "miss" was `set_timer {minutes:"1.5"}`, which
+HARMONY turns into exactly 90 s (now passes). The other: "Email Jordan that the boiler is fixed" opened gmail.com via
+`control_computer` instead of answering or checking mail — harmless (nothing is sent) and it passed on the run before,
+so it is run-to-run variance; the case was left strict. `check` tested on 1.5 min, 90 s, 1 min 30 s and 90 min;
+`npm run typecheck` passed.
+**Half-done / Broken:** None.
+**Decisions:** Don't loosen the email case: opening a site unasked is a side effect worth keeping visible.
+**Questions for Alec:** None.
+**Next step:** Same as the entry below — launch HARMONY and test God's Eye, Lite mode and voice.
+
+---
+
 ## 2026-12-04 · Claude → next agent (December catch-up)
 
 **Done:** Price list re-reviewed against developers.openai.com (all three models unchanged; valid to 2027-01-04,
