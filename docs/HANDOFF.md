@@ -19,8 +19,8 @@ Newest entry at the top. Every agent writes one before stopping (see `AGENTS.md`
 ## 2026-12-05 · Claude → next agent (brain check timer case, journal order)
 
 **Done:** `core/action-journal.ts` `recent()` breaks `updated_at` ties by `rowid DESC` (insertion order) instead of the random
-UUID `id`; that tie made `tests/missions.test.ts` fail about 1 run in 6 (it failed CI on `acb4ce0` and earlier on
-`e45c88d`). New test in `tests/action-journal.test.ts` fails without the fix. Also: `evals/brain-cases.ts` gained an optional `check` per case; the 90-second timer case now checks the total
+UUID `id`; that tie made `tests/missions.test.ts` fail about 1 run in 6 (it failed CI on `acb4ce0`; the earlier
+`e45c88d` failure was a different, timing test fixed in `8dbc1c0`). New test in `tests/action-journal.test.ts` fails without the fix. Also: `evals/brain-cases.ts` gained an optional `check` per case; the 90-second timer case now checks the total
 (minutes × 60 + seconds = 90) instead of requiring `seconds`. `scripts/brain-check.ts` runs it.
 **Verified:** Alec's own run of `Update HARMONY.cmd` on the PC (Dec 4, 7:52 pm) passed every step: npm, build, brain
 setup, God's Eye setup and its 6/6 check. Qwen scored 50/52 there; one "miss" was `set_timer {minutes:"1.5"}`, which
